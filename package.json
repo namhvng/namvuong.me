@@ -1,0 +1,14 @@
+{
+  "name": "namvuong.me",
+  "private": true,
+  "description": "A personal site shaped like an X profile. Write a Markdown file, push, done.",
+  "scripts": {
+    "build": "node build.js",
+    "dev": "node scripts/serve.js",
+    "new": "node scripts/new.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "marked": "^15.0.0"
+  }
+}

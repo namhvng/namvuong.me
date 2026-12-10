@@ -1,0 +1,23 @@
+{
+  "name": "Nam Vuong",
+  "domain": "namvuong.me",
+  "tagline": "An open notebook. Whatever I'm thinking about, written down daily.",
+  "bio": "Writing something here every day: half-formed ideas, things I'm learning, and longer pieces when a thought grows up.",
+  "currently": [
+    ["On my mind", "Getting this site off the ground"],
+    ["Reading", ""],
+    ["Listening to", ""],
+    ["Learning", ""]
+  ],
+  "location": "",
+  "link": "",
+  "email": "",
+  "avatar": "",
+  "banner": "",
+  "accent": "#ff5a36",
+  "timezone": "America/Los_Angeles",
+  "repo": "your-github-username/namvuong.me",
+  "branch": "main",
+  "adminPath": "adminnam",
+  "postsPerPage": 30
+}
