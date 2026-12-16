@@ -5,6 +5,8 @@ mood: caffeinated
 
 # 2008 was Housing, 2027 might be AI
 
+![Two curves: the 2008 housing bubble and an AI curve heading for 2027](/images/cover-2008-2027.jpg)
+
 The Big Short has always been my number 1 favorite movie of all time. I first watched the movie when I was a sophoremore at a military high school in New Mexico. From Christian Bale's autism, to Margot Robbie's bathing scene, to Mark Baum looking uncannily similar to my college advisor, everything was perfect, and it was one of my first valuable lessons about finance.
 
 I was intrigued by how a small number of investors were able to sniff out details that a large number of others cannot and make generational money with their bet. Although the film did show the despair they had when the short bets didn't go their way (because of fraud), and how close Michael Burry was to being completely liquidated (a college professor of mine who was a friend to Mr. Burry told me he had just a couple of weeks left and having put EVERY SINGLE THING he had on that bet), the bets turned out to be correct. 
