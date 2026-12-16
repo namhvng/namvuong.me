@@ -317,15 +317,26 @@ function metaLine(p, full) {
   const bits = [`<a class="t-num" href="${p.url}">${numLabel(p)}</a>`];
   const when = full ? (p.hasTime ? `${shortDate(p.date)}, ${clock(p)}` : shortDate(p.date)) : (clock(p) || shortDate(p.date));
   bits.push(`<a class="t-time" href="${p.url}">${timeTag(p, when)}</a>`);
-  if (p.words > 250) bits.push(`<span>${minutes(p)} min read</span>`);
+  if (p.title) bits.push('<span class="kind kind-article">Article</span>');
+  else if (p.words > 250) bits.push(`<span>${minutes(p)} min read</span>`);
   if (p.mood) bits.push(`<span class="mood">feeling ${esc(p.mood)}</span>`);
   return `<div class="t-meta">${bits.join('<span class="sep" aria-hidden="true">·</span>')}</div>`;
 }
 
 function thoughtCard(p, opt = {}) {
-  const clampIt = p.text.length > 520;
-  const body = `${p.title ? `<h2 class="t-title"><a href="${p.url}">${esc(p.title)}</a></h2>` : ''}${p.html ? `<div class="prose${clampIt ? ' clamp' : ''}">${p.html}</div>` : ''}${clampIt ? `<a class="more" href="${p.url}">Keep reading</a>` : ''}`;
-  return `<article class="thought${opt.pinned ? ' is-pinned' : ''}">
+  let body;
+  if (p.title) {
+    // Articles: shown in full, in a card of their own, so they read like articles
+    body = `<div class="article-card">
+<h2 class="a-title"><a href="${p.url}">${esc(p.title)}</a></h2>
+<div class="a-sub">By ${esc(cfg.name)} · ${esc(fmt(p.date, { month: 'long', day: 'numeric', year: 'numeric' }))} · ${minutes(p)} min read</div>
+${p.html ? `<div class="prose prose-essay">${p.html}</div>` : ''}
+</div>`;
+  } else {
+    const clampIt = p.text.length > 520;
+    body = `${p.html ? `<div class="prose${clampIt ? ' clamp' : ''}">${p.html}</div>` : ''}${clampIt ? `<a class="more" href="${p.url}">Keep reading</a>` : ''}`;
+  }
+  return `<article class="thought${p.title ? ' is-article' : ''}${opt.pinned ? ' is-pinned' : ''}">
 <span class="node" aria-hidden="true"></span>
 <div class="t-main">
 ${opt.pinned ? `<div class="pin-label">${icon('pin')}Start here</div>` : ''}${metaLine(p, opt.pinned || opt.fullDate)}
@@ -621,7 +632,7 @@ function postPages() {
     const main = `${backBar(`Thought ${numLabel(p)}`)}
 <article class="single">
 <div class="byline">${avatar('avatar-md')}<div><a class="by-name" href="/">${esc(cfg.name)}</a><div class="by-meta">${bits.join(' · ')}</div></div></div>
-${p.title ? `<h1 class="s-title">${esc(p.title)}</h1>` : ''}${p.html ? `<div class="prose ${p.long ? 'prose-essay' : 'prose-lg'}">${p.html}</div>` : ''}
+${p.title ? `<div class="s-kind">Article</div><h1 class="s-title">${esc(p.title)}</h1>` : ''}${p.html ? `<div class="prose ${p.long ? 'prose-essay' : 'prose-lg'}">${p.html}</div>` : ''}
 ${p.tags.length ? `<div class="chips s-tags">${tagChips(p)}</div>` : ''}
 ${actions(p, 's-actions')}
 </article>
