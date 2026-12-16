@@ -1,7 +1,6 @@
 ---
 date: 2026-12-10 14:14
 mood: caffeinated
-pinned: true
 ---
 
 # 2008 was Housing, 2027 might be AI
