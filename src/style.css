@@ -498,24 +498,29 @@ html:not(.owner) .owner-only { display: none !important; }
 [data-theme="dark"] .tt-knob .ic:first-child { opacity: 0; transform: rotate(60deg); }
 [data-theme="dark"] .tt-knob .ic:last-child { opacity: 1; transform: none; }
 
-/* ------------------------------------------------------------ articles: full text, in their own card */
-.thought.is-article { cursor: default; padding-bottom: 18px; }
-.thought.is-article:hover { background: none; }
+/* ------------------------------------------------------------ articles: a preview card that opens the full piece */
 .is-article .node { width: 14px; height: 14px; left: 21px; top: 14px; background: var(--accent); }
 .kind-article { background: var(--accent); color: #fff; }
 .article-card {
-  margin-top: 10px; padding: 26px 28px 24px; border: 1px solid var(--line); border-radius: 22px; background: var(--card);
-  border-top: 4px solid var(--accent);
+  display: flex; flex-direction: column; margin-top: 10px; overflow: hidden;
+  border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 20px; background: var(--card);
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
 }
+.article-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); border-top-color: var(--accent); }
 .pinned-wrap .article-card { background: var(--bg); }
-.a-title { font: 800 clamp(26px, 3.6vw, 34px)/1.1 var(--display); letter-spacing: -0.022em; margin: 0 0 8px; text-wrap: balance; }
-.a-title a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent); text-underline-offset: 4px; }
-.a-sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
-.article-card .prose-essay { font-size: 19px; line-height: 1.65; }
-.article-card .prose-essay > p:first-child::first-letter { float: left; font: 700 3.2em/0.85 var(--read); margin: 0.06em 0.08em 0 0; color: var(--accent); }
-.article-card .prose img { border-radius: 14px; }
+.a-cover { display: block; width: 100%; aspect-ratio: 2.4 / 1; object-fit: cover; object-position: top; border-bottom: 1px solid var(--line); }
+.a-in { display: flex; flex-direction: column; gap: 8px; padding: 20px 24px 22px; }
+.a-title { font: 800 clamp(24px, 3.2vw, 30px)/1.12 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
+.a-sub { color: var(--muted); font-size: 13.5px; }
+.a-ex { font: 400 17.5px/1.55 var(--read); color: color-mix(in srgb, var(--fg) 80%, var(--muted)); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.a-cta {
+  align-self: flex-start; margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px;
+  border-radius: 999px; background: var(--accent); color: #fff; font: 700 14.5px var(--display); transition: gap 0.2s;
+}
+.article-card:hover .a-cta { gap: 10px; }
 .s-kind { display: inline-block; margin: 4px 0 2px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: #fff; font: 700 12.5px var(--display); letter-spacing: 0.02em; }
 @media (max-width: 700px) {
-  .article-card { padding: 20px 18px 18px; border-radius: 18px; }
-  .article-card .prose-essay { font-size: 18px; }
+  .a-in { padding: 16px 16px 18px; }
+  .article-card { border-radius: 18px; }
+  .a-ex { font-size: 16.5px; }
 }

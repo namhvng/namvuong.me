@@ -65,7 +65,6 @@
   document.addEventListener('click', function (e) {
     var card = e.target.closest('.thought');
     if (!card || e.target.closest('a, button, input, label, summary, pre, code')) return;
-    if (card.classList.contains('is-article')) return; // articles are read in place, not clicked through
     if (String(window.getSelection && window.getSelection()).length) return;
     var a = $('a.t-num', card);
     if (!a) return;

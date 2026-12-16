@@ -326,12 +326,14 @@ function metaLine(p, full) {
 function thoughtCard(p, opt = {}) {
   let body;
   if (p.title) {
-    // Articles: shown in full, in a card of their own, so they read like articles
-    body = `<div class="article-card">
-<h2 class="a-title"><a href="${p.url}">${esc(p.title)}</a></h2>
-<div class="a-sub">By ${esc(cfg.name)} · ${esc(fmt(p.date, { month: 'long', day: 'numeric', year: 'numeric' }))} · ${minutes(p)} min read</div>
-${p.html ? `<div class="prose prose-essay">${p.html}</div>` : ''}
-</div>`;
+    // Articles: a preview card in the feed; the whole card opens the full article
+    const cover = p.images[0];
+    body = `<a class="article-card" href="${p.url}">${cover ? `<img class="a-cover" src="${esc(cover.src)}" alt="" loading="lazy">` : ''}<span class="a-in">
+<span class="a-title">${esc(p.title)}</span>
+<span class="a-sub">By ${esc(cfg.name)} · ${esc(fmt(p.date, { month: 'long', day: 'numeric', year: 'numeric' }))} · ${minutes(p)} min read</span>
+${p.text ? `<span class="a-ex">${esc(excerpt(p.text, 240))}</span>` : ''}
+<span class="a-cta">Read article <span aria-hidden="true">→</span></span>
+</span></a>`;
   } else {
     const clampIt = p.text.length > 520;
     body = `${p.html ? `<div class="prose${clampIt ? ' clamp' : ''}">${p.html}</div>` : ''}${clampIt ? `<a class="more" href="${p.url}">Keep reading</a>` : ''}`;
