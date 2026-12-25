@@ -119,7 +119,7 @@
 
   var grid = $('[data-heat]');
   if (grid) {
-    var WEEKS = 15;
+    var WEEKS = Math.max(10, Math.min(53, Math.floor((grid.clientWidth + 3) / 17)));
     var dow = new Date(Date.parse(TODAY + 'T00:00:00Z')).getUTCDay();
     var start = addDays(TODAY, -((WEEKS - 1) * 7 + dow));
     var label = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
@@ -154,8 +154,8 @@
         var hits = list.filter(function (p) { return terms.every(function (t) { return p.s.indexOf(t) !== -1; }); }).slice(0, 8);
         box.innerHTML = hits.length
           ? hits.map(function (p) {
-            return '<a href="' + link(p.u) + '"><small><b>' + esc(p.n) + '</b> · ' + esc(p.d) + (p.g.length ? ' · #' + p.g.map(esc).join(' #') : '') + '</small>' +
-              (p.t ? '<strong>' + esc(p.t) + '</strong>' : esc(p.e || 'A snapshot')) + '</a>';
+            return '<a href="' + link(p.u) + '"><small>' + (p.t ? 'ARTICLE' : 'NOTE') + ' · ' + esc(p.d.toUpperCase()) + '</small>' +
+              (p.t ? '<strong>' + esc(p.t) + '</strong>' : esc(p.e || 'A photo')) + '</a>';
           }).join('')
           : '<div class="sr-empty">Nothing in here about “' + esc(input.value.trim()) + '” yet.</div>';
         box.hidden = false;
@@ -166,13 +166,29 @@
     };
     input.addEventListener('focus', function () { loadIndex().catch(function () {}); if (input.value) render(); });
     input.addEventListener('input', render);
+    var ov = $('[data-search-ov]');
+    var openSearch = function () {
+      if (!ov) return;
+      ov.hidden = false;
+      document.body.style.overflow = 'hidden';
+      setTimeout(function () { input.focus(); input.select(); }, 10);
+    };
+    var closeSearch = function () {
+      if (!ov) return;
+      ov.hidden = true;
+      document.body.style.overflow = '';
+    };
+    $all('[data-search-open]').forEach(function (b) { b.addEventListener('click', openSearch); });
+    $all('[data-search-close]').forEach(function (b) { b.addEventListener('click', closeSearch); });
+    if (ov) ov.addEventListener('click', function (e) { if (e.target === ov) closeSearch(); });
     input.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { input.value = ''; box.hidden = true; input.blur(); }
+      if (e.key === 'Escape') { closeSearch(); }
       if (e.key === 'Enter') { var first = $('a', box); if (first) location.href = first.href; }
     });
-    document.addEventListener('click', function (e) { if (!e.target.closest('.search')) box.hidden = true; });
     document.addEventListener('keydown', function (e) {
-      if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && input.offsetParent) { e.preventDefault(); input.focus(); }
+      var typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
+      if (e.key === '/' && !typing) { e.preventDefault(); openSearch(); }
+      if (e.key === 'Escape' && ov && !ov.hidden) closeSearch();
     });
   }
 

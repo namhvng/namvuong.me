@@ -168,7 +168,7 @@ function loadPosts() {
 
     out.push({
       file, stem, slug, url: `/p/${slug}/`, date, day: dayKey(date), hasTime: /\d:\d\d/.test(dateStr),
-      title, pinned: yes(meta.pinned), mood: (meta.mood || '').slice(0, 40), long: !!title || (text ? text.split(/\s+/).length : 0) > 250,
+      title, subtitle: (meta.subtitle || '').trim(), pinned: yes(meta.pinned), mood: (meta.mood || '').slice(0, 40), long: !!title || (text ? text.split(/\s+/).length : 0) > 250,
       tags: [...tags], topicText: stripHtml(html.replace(/<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>/gi, ' ')), html, text, words: text ? text.split(/\s+/).length : 0, images,
     });
   }
@@ -288,11 +288,12 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
   hash: '<path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h15M3.5 15h15"/>',
 };
 const icon = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
 
-/* ================================================================== components */
+/* ================================================================== components (Substack-style publication) */
 
 const themeSwitch = () => `<button class="tt" type="button" role="switch" aria-checked="false" aria-label="Dark mode" title="Light / dark" data-theme-toggle><span class="tt-knob">${icon('sun')}${icon('moon')}</span></button>`;
 
@@ -301,73 +302,97 @@ const avatar = (cls) => cfg.avatar
   ? `<span class="avatar ${cls}"><img src="${esc(cfg.avatar)}" alt="${esc(cfg.name)}"></span>`
   : `<span class="avatar ${cls}" aria-hidden="true">${esc(INITIALS)}</span>`;
 const timeTag = (p, label) => `<time datetime="${p.date.toISOString()}" title="${esc(longDate(p))}">${esc(label)}</time>`;
-const tagChips = (p) => p.tags.map((t) => `<a class="chip" href="/topics/${t}/">#${esc(t)}</a>`).join('');
-
-function actions(p, cls = 't-actions') {
-  const url = SITE_URL ? SITE_URL + p.url : p.url;
-  const a = [];
-  if (cfg.email) a.push(`<a class="act" href="mailto:${esc(cfg.email)}?subject=${encodeURIComponent('Re: ' + summary(p))}" title="Reply by email">${icon('reply')}<span>Reply</span></a>`);
-  a.push(`<button class="act" type="button" data-copy="${esc(url)}" title="Copy link">${icon('link')}<span>Copy link</span></button>`);
-  a.push(`<button class="act" type="button" data-share="${esc(url)}" data-title="${esc(summary(p))}" title="Share">${icon('share')}<span>Share</span></button>`);
-  a.push(`<a class="act owner-only" href="/${ADMIN}/?edit=${encodeURIComponent(p.file)}" title="Edit">${icon('pen')}<span>Edit</span></a>`);
-  return `<div class="${cls}">${a.join('')}</div>`;
-}
-
-function metaLine(p, full) {
-  const bits = [`<a class="t-num" href="${p.url}">${numLabel(p)}</a>`];
-  const when = full ? (p.hasTime ? `${shortDate(p.date)}, ${clock(p)}` : shortDate(p.date)) : (clock(p) || shortDate(p.date));
-  bits.push(`<a class="t-time" href="${p.url}">${timeTag(p, when)}</a>`);
-  if (p.title) bits.push('<span class="kind kind-article">Article</span>');
-  else if (p.words > 250) bits.push(`<span>${minutes(p)} min read</span>`);
-  if (p.mood) bits.push(`<span class="mood">feeling ${esc(p.mood)}</span>`);
-  return `<div class="t-meta">${bits.join('<span class="sep" aria-hidden="true">·</span>')}</div>`;
-}
-
-function thoughtCard(p, opt = {}) {
-  let body;
-  if (p.title) {
-    // Articles: a preview card in the feed; the whole card opens the full article
-    const cover = p.images[0];
-    body = `<a class="article-card" href="${p.url}">${cover ? `<img class="a-cover" src="${esc(cover.src)}" alt="" loading="lazy">` : ''}<span class="a-in">
-<span class="a-title">${esc(p.title)}</span>
-<span class="a-sub">By ${esc(cfg.name)} · ${esc(fmt(p.date, { month: 'long', day: 'numeric', year: 'numeric' }))} · ${minutes(p)} min read</span>
-${p.text ? `<span class="a-ex">${esc(excerpt(p.text, 240))}</span>` : ''}
-<span class="a-cta">Read article <span aria-hidden="true">→</span></span>
-</span></a>`;
-  } else {
-    const clampIt = p.text.length > 520;
-    body = `${p.html ? `<div class="prose${clampIt ? ' clamp' : ''}">${p.html}</div>` : ''}${clampIt ? `<a class="more" href="${p.url}">Keep reading</a>` : ''}`;
-  }
-  return `<article class="thought${p.title ? ' is-article' : ''}${opt.pinned ? ' is-pinned' : ''}">
-<span class="node" aria-hidden="true"></span>
-<div class="t-main">
-${opt.pinned ? `<div class="pin-label">${icon('pin')}Start here</div>` : ''}${metaLine(p, opt.pinned || opt.fullDate)}
-${body}
-<div class="t-foot"><div class="chips">${tagChips(p)}</div>${actions(p)}</div>
-</div>
-</article>`;
-}
-
-function dayDivider(p) {
-  const date = fmt(p.date, sameYear(p.date) ? { month: 'long', day: 'numeric' } : { month: 'long', day: 'numeric', year: 'numeric' });
-  return `<div class="day" data-day="${p.day}"><span class="day-rel">${esc(fmt(p.date, { weekday: 'long' }))}</span><span class="day-date">${esc(date)}</span></div>`;
-}
-
-function timeline(list, pinnedList = []) {
-  let html = '';
-  if (pinnedList.length) html += `<div class="pinned-wrap">${pinnedList.map((p) => thoughtCard(p, { pinned: true })).join('')}</div>`;
-  if (!list.length) return html;
-  html += '<div class="timeline">';
-  let day = '';
-  for (const p of list) {
-    if (p.day !== day) { day = p.day; html += dayDivider(p); }
-    html += thoughtCard(p);
-  }
-  return html + '</div>';
-}
+const tagChips = (p) => p.tags.map((t) => `<a class="chip" href="/topics/${t}/">${esc(t.replace(/-/g, ' '))}</a>`).join('');
+const dateMed = (p) => fmt(p.date, { month: 'short', day: 'numeric', year: 'numeric' });
+const coverOf = (p) => (p.images[0] ? p.images[0].src : '');
+const subtitleOf = (p, n = 160) => p.subtitle || excerpt(p.text, n);
+const metaCaps = (...bits) => `<span class="meta">${bits.filter(Boolean).map((b) => esc(String(b).toUpperCase())).join(' · ')}</span>`;
 
 function emptyState(head, sub) {
   return `<div class="empty"><h3>${esc(head)}</h3><p>${sub}</p></div>`;
+}
+
+function currentlyBlock() {
+  const rows = (Array.isArray(cfg.currently) ? cfg.currently : [])
+    .filter((r) => Array.isArray(r) && r[0] && r[1]);
+  if (!rows.length) return '';
+  return `<dl class="now">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${marked.parseInline(String(v))}</dd></div>`).join('')}</dl>`;
+}
+
+/* top bar on every page */
+function topbar() {
+  return `<header class="bar"><div class="bar-in">
+<a class="brand" href="/">${avatar('avatar-xs')}<span>${esc(cfg.name)}</span></a>
+<div class="bar-right">
+<a class="pill pill-accent owner-only" href="/${ADMIN}/">${icon('pen')}<span>Write</span></a>
+<button class="icon-btn" type="button" data-search-open aria-label="Search" title="Search (press /)">${icon('search')}</button>
+<button class="icon-btn" type="button" data-random aria-label="Read something random" title="Read something random">${icon('dice')}</button>
+${themeSwitch()}
+</div></div></header>`;
+}
+
+function navTabs(active) {
+  const items = [['home', '/', 'Home'], ['notes', '/notes/', 'Notes'], ['topics', '/brain/', 'Topics'], ['all', '/all/', 'All thoughts'], ['about', '/about/', 'About']];
+  return `<nav class="tabs" aria-label="Sections"><div class="tabs-in">${items.map(([k, h, l]) => `<a href="${h}"${k === active ? ' class="active" aria-current="page"' : ''}>${l}</a>`).join('')}</div></nav>`;
+}
+
+function masthead(compact) {
+  return `<section class="mast${compact ? ' mast-compact' : ''}">
+${compact ? '' : `<div class="mast-banner">${cfg.banner ? `<img src="${esc(cfg.banner)}" alt="">` : bannerSvg()}</div>`}
+<div class="mast-id">${avatar(compact ? 'avatar-md' : 'avatar-hero')}
+<div class="mast-txt"><${compact ? 'div' : 'h1'} class="mast-name">${esc(cfg.name)}</${compact ? 'div' : 'h1'}>${cfg.tagline ? `<p class="mast-tag">${esc(cfg.tagline)}</p>` : ''}
+${compact ? '' : `<p class="mast-meta">${plural(posts.length, 'post')} · writing since ${esc(fmt(STARTED, { month: 'long', year: 'numeric' }))}</p>`}</div></div>
+</section>`;
+}
+
+function byline(p) {
+  const bits = [dateMed(p)];
+  if (p.title) bits.push(`${minutes(p)} min read`);
+  if (p.mood) bits.push(`feeling ${p.mood}`);
+  return `<div class="byline">${avatar('avatar-sm')}<div class="by-txt"><a class="by-name" href="/about/">${esc(cfg.name)}</a><span>${bits.map(esc).join(' · ')}</span></div></div>`;
+}
+
+function shareRow(p) {
+  const url = SITE_URL ? SITE_URL + p.url : p.url;
+  return `<div class="share">
+<button class="pill" type="button" data-share="${esc(url)}" data-title="${esc(summary(p))}">${icon('share')}<span>Share</span></button>
+<button class="pill" type="button" data-copy="${esc(url)}">${icon('link')}<span>Copy link</span></button>
+${cfg.email ? `<a class="pill" href="mailto:${esc(cfg.email)}?subject=${encodeURIComponent('Re: ' + summary(p))}">${icon('reply')}<span>Reply</span></a>` : ''}
+<a class="pill owner-only" href="/${ADMIN}/?edit=${encodeURIComponent(p.file)}">${icon('pen')}<span>Edit</span></a>
+</div>`;
+}
+
+/* big card for the newest article on Home */
+function featured(p) {
+  const cov = coverOf(p);
+  return `<a class="feat" href="${p.url}">
+<div class="feat-img${cov ? '' : ' feat-art'}">${cov ? `<img src="${esc(cov)}" alt="" loading="eager">` : bannerSvg()}</div>
+<div class="feat-txt">
+<span class="kicker">${p.pinned ? 'Start here' : p.title ? 'Latest article' : 'Latest note'}</span>
+<h2 class="feat-title">${esc(p.title || excerpt(p.text, 110))}</h2>
+${p.title ? `<p class="feat-sub">${esc(subtitleOf(p, 210))}</p>` : ''}
+${metaCaps(cfg.name, dateMed(p), p.title ? `${minutes(p)} min read` : '')}
+</div></a>`;
+}
+
+/* one line in a list: articles get title + subtitle + thumbnail, notes get their text */
+function row(p) {
+  const cov = coverOf(p);
+  const thumb = cov ? `<img class="row-thumb" src="${esc(cov)}" alt="" loading="lazy">` : '';
+  if (!p.title) {
+    return `<a class="row row-note" href="${p.url}"><div class="row-txt"><span class="meta"><span class="tag-note">Note</span> · ${esc(dateMed(p).toUpperCase())}</span><p class="row-note-text">${esc(excerpt(p.text, 230) || 'A photo')}</p></div>${thumb}</a>`;
+  }
+  return `<a class="row" href="${p.url}"><div class="row-txt"><h3 class="row-title">${esc(p.title)}</h3><p class="row-sub">${esc(subtitleOf(p, 150))}</p>${metaCaps(dateMed(p), cfg.name, `${minutes(p)} min`)}</div>${thumb}</a>`;
+}
+
+/* a note on the Notes page */
+function noteCard(p) {
+  const long = p.text.length > 600;
+  return `<article class="note">
+<div class="note-head">${avatar('avatar-sm')}<div class="note-who"><b>${esc(cfg.name)}</b><a class="note-time" href="${p.url}">${timeTag(p, shortDate(p.date) + (p.hasTime ? ' · ' + clock(p) : ''))}</a></div></div>
+${p.html ? `<div class="prose note-body${long ? ' clamp' : ''}">${p.html}</div>` : ''}${long ? `<a class="more" href="${p.url}">Read more</a>` : ''}
+${p.mood || p.tags.length ? `<div class="note-foot">${p.mood ? `<span class="mood">feeling ${esc(p.mood)}</span>` : ''}<div class="chips">${tagChips(p)}</div></div>` : ''}
+</article>`;
 }
 
 /* ---------- generated banner: a field of "neurons" that fire */
@@ -450,66 +475,13 @@ function brainMap() {
   return `<svg class="brainmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of topics I write about"><g class="bm-links">${lines}</g>${cells}</svg>`;
 }
 
-function currentlyBlock() {
-  const rows = (Array.isArray(cfg.currently) ? cfg.currently : [])
-    .filter((r) => Array.isArray(r) && r[0] && r[1]);
-  if (!rows.length) return '';
-  return `<dl class="now">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${marked.parseInline(String(v))}</dd></div>`).join('')}</dl>`;
-}
-
-function profileHeader(tab) {
-  const meta = [];
-  if (cfg.location) meta.push(`<li>${icon('location')}<span>${esc(cfg.location)}</span></li>`);
-  if (cfg.link) meta.push(`<li>${icon('link')}<a href="${esc(cfg.link)}" rel="me">${esc(cfg.link.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a></li>`);
-  meta.push(`<li>${icon('calendar')}<span>Thinking out loud since ${esc(fmt(STARTED, { month: 'long', year: 'numeric' }))}</span></li>`);
-  const tabs = [['thoughts', '/', 'Thoughts'], ['snapshots', '/snapshots/', 'Snapshots'], ['brain', '/brain/', 'Brain map']]
-    .map(([k, href, label]) => `<a href="${href}"${k === tab ? ' class="active" aria-current="page"' : ''}>${label}</a>`).join('');
-  return `<div class="topbar"><div class="tb-text"><h2 class="tb-title">${esc(cfg.name)}</h2><div class="tb-sub">${plural(posts.length, 'thought')}</div></div><div class="tb-right"><button class="tb-btn" type="button" data-random title="Read a random thought">${icon('dice')}<span>Random</span></button>${themeSwitch()}</div></div>
-<div class="banner">${cfg.banner ? `<img src="${esc(cfg.banner)}" alt="">` : bannerSvg()}${cfg.tagline ? `<p class="tagline">${esc(cfg.tagline)}</p>` : ''}</div>
-<section class="profile">
-<div class="profile-row">${avatar('avatar-xl')}<div class="profile-btns"><a class="btn owner-only" href="/${ADMIN}/#profile">Edit profile</a></div></div>
-<h1 class="pname">${esc(cfg.name)}</h1>
-${DOMAIN ? `<div class="pdomain">${esc(DOMAIN)}</div>` : ''}
-${cfg.bio ? `<p class="bio">${marked.parseInline(cfg.bio)}</p>` : ''}
-${currentlyBlock()}
-<ul class="pmeta">${meta.join('')}</ul>
-<div class="pstats"><span><b>${posts.length}</b> thoughts</span><span><b data-streak>${STREAK}</b> day streak</span><span><b>${topicList.length}</b> topics</span></div>
-</section>
-<nav class="tabs">${tabs}</nav>`;
-}
-
-function leftNav(active) {
-  const item = (k, href, ic, label) => `<a class="navlink${k === active ? ' active' : ''}" href="${href}">${icon(ic)}<span>${label}</span></a>`;
-  return `<header class="leftnav"><div class="leftnav-inner">
-<nav>
-${item('thoughts', '/', 'thought', 'Thoughts')}
-${item('brain', '/brain/', 'brain', 'Brain map')}
-${item('all', '/all/', 'list', 'All thoughts')}
-</nav>
-<a class="postbtn owner-only" href="/${ADMIN}/" aria-label="Write a new thought">${icon('pen')}<span>Write</span></a>
-</div></header>`;
-}
-
-function sidebar() {
-  return `<aside class="side"><div class="side-inner">
-<div class="search"><label class="search-field">${icon('search')}<input type="search" placeholder="Search my brain" autocomplete="off" data-search aria-label="Search all thoughts"></label><div class="search-results" hidden></div></div>
-<section class="box prompt owner-only" data-prompt hidden></section>
-<section class="box box-heat"><h3>Brain activity</h3><div class="heat">
-<div class="heat-top"><div><span class="streak-big" data-streak>${STREAK}</span>-day streak</div><div class="muted" data-year-count></div></div>
-<div class="heat-grid" data-heat></div>
-</div></section>
-<footer class="side-foot">© ${THIS_YEAR} ${esc(cfg.name)} · <a href="/feed.xml">RSS</a> · <a href="/all/">All thoughts</a>${cfg.email ? ` · <a href="mailto:${esc(cfg.email)}">Email</a>` : ''}</footer>
-</div></aside>`;
-}
-
 /* ================================================================== page shell */
 
 const HEAD_SCRIPT = `(function(){try{var d=document.documentElement,s=localStorage,q=location.search,t=s.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');d.setAttribute('data-theme',t);if(/[?&]owner\\b/.test(q))s.setItem('owner','1');if(/[?&]notowner\\b/.test(q))s.removeItem('owner');if(s.getItem('owner'))d.classList.add('owner')}catch(e){}})();`;
-const FONTS = 'https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800;900&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap';
+const FONTS = 'https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800;900&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap';
 const ASSETS = {};
-let SIDEBAR = '';
 
-function layout({ title, description, pagePath, active = '', main, image, type = 'website', noindex = false }) {
+function layout({ title, description, pagePath, main, image, type = 'website', noindex = false }) {
   const depth = pagePath.split('/').filter(Boolean).length;
   const root = PREVIEW ? (depth ? '../'.repeat(depth) : './') : '/';
   const canonical = SITE_URL && !noindex ? SITE_URL + pagePath : '';
@@ -537,13 +509,14 @@ ${og ? `<meta property="og:image" content="${esc(og)}">\n` : ''}<meta name="twit
 <script>${HEAD_SCRIPT}</script>
 </head>
 <body>
-<div class="shell">
-${leftNav(active)}
-<main class="main" id="main">
+${topbar()}
+<main class="page" id="main">
 ${main}
 </main>
-${SIDEBAR}
-</div>
+<footer class="foot"><div class="foot-in">${avatar('avatar-xs')}<span>© ${THIS_YEAR} ${esc(cfg.name)}</span><span class="dot">·</span><a href="/about/">About</a><span class="dot">·</span><a href="/all/">All thoughts</a><span class="dot">·</span><a href="/feed.xml">RSS</a></div></footer>
+<div class="search-ov" data-search-ov hidden><div class="search" role="dialog" aria-modal="true" aria-label="Search">
+<div class="search-top"><label class="search-field">${icon('search')}<input type="search" placeholder="Search everything I’ve written" autocomplete="off" data-search aria-label="Search"></label><button class="icon-btn" type="button" data-search-close aria-label="Close search">${icon('close')}</button></div>
+<div class="search-results" hidden></div></div></div>
 <div class="toast" role="status" aria-live="polite"></div>
 <script src="/days.js?v=${ASSETS.days}"></script>
 <script src="/app.js?v=${ASSETS.js}" defer></script>
@@ -569,101 +542,137 @@ function writeFile(rel, content) {
 function writePage_(pagePath, html) {
   writeFile(path.join(pagePath, 'index.html'), finalize(html, pagePath.split('/').filter(Boolean).length));
 }
-const backBar = (title, sub = '') => `<div class="topbar"><a class="back" href="/" aria-label="Back to all thoughts">${icon('back')}</a><div class="tb-text"><h2 class="tb-title">${title}</h2>${sub ? `<div class="tb-sub">${sub}</div>` : ''}</div><div class="tb-right">${themeSwitch()}</div></div>`;
-
 /* ================================================================== pages */
 
-function listPages({ base, tab, items, empty, withPinned, label }) {
-  const pages = Math.max(1, Math.ceil(items.length / PER_PAGE));
+function pager(base, i, pages) {
+  const prev = i === 0 ? '' : i === 1 ? `/${base}` : `/${base}page/${i}/`;
+  const next = i + 1 < pages ? `/${base}page/${i + 2}/` : '';
+  return prev || next
+    ? `<nav class="pager">${prev ? `<a href="${prev}">← Newer</a>` : '<span></span>'}<span class="muted">Page ${i + 1} of ${pages}</span>${next ? `<a href="${next}">Older →</a>` : '<span></span>'}</nav>`
+    : '';
+}
+
+/* Home: masthead, featured article, then everything else, newest first */
+function homePages() {
+  const pin = posts.find((p) => p.pinned);
+  const lead = pin || posts.find((p) => p.title) || posts[0];
+  const rest = posts.filter((p) => p !== lead);
+  const pages = Math.max(1, Math.ceil(rest.length / PER_PAGE));
   for (let i = 0; i < pages; i++) {
-    const pagePath = `/${base}${i ? `page/${i + 1}/` : ''}`;
-    const slice = items.slice(i * PER_PAGE, (i + 1) * PER_PAGE);
-    const feed = timeline(slice, i === 0 && withPinned ? pinned : []) || empty;
-    const prev = i === 0 ? '' : i === 1 ? `/${base}` : `/${base}page/${i}/`;
-    const next = i + 1 < pages ? `/${base}page/${i + 2}/` : '';
-    const pager = prev || next
-      ? `<nav class="pager">${prev ? `<a href="${prev}">← Newer</a>` : '<span></span>'}<span class="muted">Page ${i + 1} of ${pages}</span>${next ? `<a href="${next}">Older →</a>` : '<span></span>'}</nav>`
-      : '';
-    writePage_(pagePath, layout({
-      title: `${cfg.name}${label ? ` · ${label}` : ''}${i ? ` · Page ${i + 1}` : ''}`,
-      pagePath, active: tab, type: 'profile',
-      main: profileHeader(tab) + `<div class="feed">${feed}</div>` + pager,
-    }));
+    const pagePath = i ? `/page/${i + 1}/` : '/';
+    const slice = rest.slice(i * PER_PAGE, (i + 1) * PER_PAGE);
+    let main = (i === 0 ? masthead(false) : masthead(true)) + navTabs('home');
+    if (!posts.length) {
+      main += emptyState('Nothing here yet', 'Your first post will show up here.');
+    } else {
+      if (i === 0) main += `<section class="box prompt owner-only" data-prompt hidden></section>${featured(lead)}`;
+      if (slice.length) main += `<section class="list"><h2 class="list-h">${i === 0 ? 'Latest' : 'More'}</h2>${slice.map(row).join('')}</section>`;
+      main += pager('', i, pages);
+    }
+    writePage_(pagePath, layout({ title: i ? `${cfg.name} · Page ${i + 1}` : cfg.name, pagePath, main, type: 'website' }));
   }
 }
 
-function snapshotsPage() {
-  const imgs = posts.flatMap((p) => p.images.map((img) => ({ ...img, p })));
-  const body = imgs.length
-    ? `<div class="snaps">${imgs.map((m) => `<a href="${m.p.url}" title="${esc(summary(m.p))}"><img src="${esc(m.src)}" alt="${esc(m.alt)}" loading="lazy"><span>${esc(shortDate(m.p.date))}</span></a>`).join('')}</div>`
-    : emptyState('No snapshots yet', 'Any thought with a picture in it shows up here.');
-  writePage_('/snapshots/', layout({ title: `${cfg.name} · Snapshots`, pagePath: '/snapshots/', active: 'thoughts', type: 'profile', main: profileHeader('snapshots') + body }));
+function notesPage() {
+  const notes = posts.filter((p) => !p.title);
+  const main = masthead(true) + navTabs('notes')
+    + `<header class="sec-head"><h1>Notes</h1><p>Quick thoughts, half-formed ideas and things I noticed.</p></header>`
+    + (notes.length ? `<div class="notes">${notes.map(noteCard).join('')}</div>` : emptyState('No notes yet', 'Short posts without a title show up here.'));
+  writePage_('/notes/', layout({ title: `Notes · ${cfg.name}`, pagePath: '/notes/', main }));
 }
 
 function brainPage() {
   const map = brainMap();
-  const list = topicList.map((t) => `<a class="topic-row" href="/topics/${t.name}/"><span class="tr-name">#${esc(t.name)}</span><span class="tr-last">${esc(summary(t.posts[0]))}</span><span class="tr-n">${t.posts.length}</span></a>`).join('');
+  const list = topicList.map((t) => `<a class="topic-row" href="/topics/${t.name}/"><span class="tr-name">${esc(t.name.replace(/-/g, ' '))}</span><span class="tr-last">${esc(summary(t.posts[0]))}</span><span class="tr-n">${t.posts.length}</span></a>`).join('');
   const body = map
-    ? `<div class="bm-wrap"><p class="bm-intro">The subjects that keep coming up in my writing, found automatically. Bigger dots mean I keep coming back to it. Lines connect topics that show up in the same thought. Click one to follow it.</p>${map}</div><h3 class="sec-h">All topics</h3><div class="topic-list">${list}</div>`
-    : emptyState('The map is still blank', 'Topics appear here on their own once a few thoughts share a subject. Keep writing.');
-  writePage_('/brain/', layout({ title: `${cfg.name} · Brain map`, pagePath: '/brain/', active: 'brain', type: 'profile', main: profileHeader('brain') + body }));
+    ? `<div class="bm-wrap">${map}</div><h2 class="list-h">All topics</h2><div class="topic-list">${list}</div>`
+    : emptyState('No topics yet', 'Topics appear on their own once a few posts share a subject. Keep writing.');
+  writePage_('/brain/', layout({
+    title: `Topics · ${cfg.name}`, pagePath: '/brain/',
+    main: masthead(true) + navTabs('topics') + `<header class="sec-head"><h1>Topics</h1><p>The subjects I keep coming back to, found automatically from what I write. Bigger dots come up more often, and lines join topics that appear in the same post.</p></header>` + body,
+  }));
 }
 
 function topicPages() {
   for (const t of topicList) {
     const pagePath = `/topics/${t.name}/`;
     writePage_(pagePath, layout({
-      title: `#${t.name} · ${cfg.name}`, description: `Everything ${cfg.name} has written about ${t.name}.`, pagePath, active: 'brain',
-      main: backBar(`#${esc(t.name)}`, plural(t.posts.length, 'thought')) + `<div class="feed">${timeline(t.posts)}</div>`,
+      title: `${t.name.replace(/-/g, ' ')} · ${cfg.name}`, description: `Everything ${cfg.name} has written about ${t.name.replace(/-/g, ' ')}.`, pagePath,
+      main: masthead(true) + navTabs('topics') + `<header class="sec-head"><a class="back-link" href="/brain/">← All topics</a><h1>${esc(t.name.replace(/-/g, ' '))}</h1><p>${plural(t.posts.length, 'post')}</p></header><section class="list">${t.posts.map(row).join('')}</section>`,
     }));
   }
 }
 
-function postPages() {
-  posts.forEach((p, i) => {
-    const newer = posts[i - 1];
-    const older = posts[i + 1];
-    const navCard = (q, label) => `<a href="${q.url}"><small>${label} · ${numLabel(q)}</small><span>${esc(summary(q))}</span></a>`;
-    const rel = related(p);
-    const relHtml = rel.length
-      ? `<section class="connected"><h3 class="sec-h">Connected thoughts</h3>${rel.map((q) => `<a class="conn" href="${q.url}"><span class="conn-meta">${numLabel(q)} · ${esc(shortDate(q.date))}${q.tags.filter((t) => p.tags.includes(t)).map((t) => ` · #${esc(t)}`).join('')}</span><span class="conn-text">${esc(summary(q))}</span></a>`).join('')}</section>`
-      : '';
-    const bits = [numLabel(p), esc(longDate(p))];
-    if (p.words > 250) bits.push(`${minutes(p)} min read`);
-    if (p.mood) bits.push(`feeling ${esc(p.mood)}`);
-    const main = `${backBar(`Thought ${numLabel(p)}`)}
-<article class="single">
-<div class="byline">${avatar('avatar-md')}<div><a class="by-name" href="/">${esc(cfg.name)}</a><div class="by-meta">${bits.join(' · ')}</div></div></div>
-${p.title ? `<div class="s-kind">Article</div><h1 class="s-title">${esc(p.title)}</h1>` : ''}${p.html ? `<div class="prose ${p.long ? 'prose-essay' : 'prose-lg'}">${p.html}</div>` : ''}
-${p.tags.length ? `<div class="chips s-tags">${tagChips(p)}</div>` : ''}
-${actions(p, 's-actions')}
-</article>
-${relHtml}
-<nav class="pf-nav">${newer ? navCard(newer, 'Newer') : '<span></span>'}${older ? navCard(older, 'Older') : '<span></span>'}</nav>`;
-    writePage_(p.url, layout({
-      title: p.title ? `${p.title} · ${cfg.name}` : `${cfg.name}, thought ${numLabel(p)}: “${excerpt(p.text, 70) || 'A snapshot'}”`,
-      description: excerpt(p.text, 180), pagePath: p.url, main, type: 'article', active: 'thoughts',
-      image: p.images[0] && p.images[0].src,
-    }));
-  });
-}
-
-function archivePage() {
+function allPage() {
   let body = '';
   let year = '';
   let month = '';
   for (const p of posts) {
     const y = p.day.slice(0, 4);
     const m = p.day.slice(0, 7);
-    if (y !== year) { if (year) body += '</div>'; body += `<h2 class="arch-year">${y}</h2><div>`; year = y; }
+    if (y !== year) { body += `<h2 class="arch-year">${y}</h2>`; year = y; month = ''; }
     if (m !== month) { body += `<h3 class="arch-month" id="m-${m}">${esc(fmt(p.date, { month: 'long' }))}</h3>`; month = m; }
-    body += `<a class="arch-item" href="${p.url}"><span class="arch-num">${numLabel(p)}</span><time datetime="${p.date.toISOString()}">${esc(fmt(p.date, { month: 'short', day: 'numeric' }))}</time><span class="arch-text">${p.title ? `<b>${esc(p.title)}</b>` : esc(excerpt(p.text, 140) || 'A snapshot')}</span></a>`;
+    body += `<a class="arch-item" href="${p.url}"><time datetime="${p.date.toISOString()}">${esc(fmt(p.date, { month: 'short', day: 'numeric' }))}</time><span class="arch-text">${p.title ? `<b>${esc(p.title)}</b>` : esc(excerpt(p.text, 140) || 'A photo')}</span><span class="arch-kind">${p.title ? 'Article' : 'Note'}</span></a>`;
   }
-  if (year) body += '</div>';
   writePage_('/all/', layout({
-    title: `All thoughts · ${cfg.name}`, description: `Everything ${cfg.name} has written, newest first.`, pagePath: '/all/', active: 'all',
-    main: backBar('All thoughts', `${plural(posts.length, 'thought')}, newest first`) + (body || emptyState('Nothing here yet', 'Every thought you write will be listed here.')),
+    title: `All thoughts · ${cfg.name}`, description: `Everything ${cfg.name} has written, newest first.`, pagePath: '/all/',
+    main: masthead(true) + navTabs('all') + `<header class="sec-head"><h1>All thoughts</h1><p>${plural(posts.length, 'post')}, newest first.</p></header>` + (body || emptyState('Nothing here yet', 'Everything you write will be listed here.')),
   }));
+}
+
+function aboutPage() {
+  const meta = [];
+  if (cfg.location) meta.push(`<li>${icon('location')}<span>${esc(cfg.location)}</span></li>`);
+  if (cfg.link) meta.push(`<li>${icon('link')}<a href="${esc(cfg.link)}" rel="me">${esc(cfg.link.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a></li>`);
+  meta.push(`<li>${icon('calendar')}<span>Writing since ${esc(fmt(STARTED, { month: 'long', year: 'numeric' }))}</span></li>`);
+  const photos = posts.some((p) => p.images.length);
+  const main = masthead(false) + navTabs('about') + `<section class="about">
+<div class="about-top"><h1>About</h1><a class="pill owner-only" href="/${ADMIN}/#details">${icon('pen')}<span>Edit profile</span></a></div>
+${cfg.bio ? `<div class="about-bio">${marked.parse(cfg.bio)}</div>` : ''}
+${currentlyBlock()}
+<ul class="pmeta">${meta.join('')}</ul>
+<div class="stats"><div><b>${posts.length}</b><span>posts</span></div><div><b>${posts.filter((p) => p.title).length}</b><span>articles</span></div><div><b data-streak>${STREAK}</b><span>day streak</span></div><div><b>${topicList.length}</b><span>topics</span></div></div>
+<section class="box box-heat"><h3>Writing activity</h3><div class="heat">
+<div class="heat-top"><div><span class="streak-big" data-streak>${STREAK}</span>-day streak</div><div class="muted" data-year-count></div></div>
+<div class="heat-grid" data-heat></div></div></section>
+<p class="about-links">${photos ? '<a href="/snapshots/">See all photos</a> · ' : ''}<a href="/feed.xml">RSS feed</a></p>
+</section>`;
+  writePage_('/about/', layout({ title: `About · ${cfg.name}`, pagePath: '/about/', main, type: 'profile' }));
+}
+
+function snapshotsPage() {
+  const imgs = posts.flatMap((p) => p.images.map((img) => ({ ...img, p })));
+  const body = imgs.length
+    ? `<div class="snaps">${imgs.map((m) => `<a href="${m.p.url}" title="${esc(summary(m.p))}"><img src="${esc(m.src)}" alt="${esc(m.alt)}" loading="lazy"></a>`).join('')}</div>`
+    : emptyState('No photos yet', 'Any post with a picture shows up here.');
+  writePage_('/snapshots/', layout({ title: `Photos · ${cfg.name}`, pagePath: '/snapshots/', main: masthead(true) + navTabs('about') + `<header class="sec-head"><a class="back-link" href="/about/">← About</a><h1>Photos</h1></header>` + body }));
+}
+
+function postPages() {
+  posts.forEach((p, i) => {
+    const newer = posts[i - 1];
+    const older = posts[i + 1];
+    const navCard = (q, label) => `<a href="${q.url}"><small>${label}</small><span>${esc(summary(q))}</span></a>`;
+    const rel = related(p);
+    const head = p.title
+      ? `<header class="ph"><h1 class="ph-title">${esc(p.title)}</h1>${p.subtitle ? `<p class="ph-sub">${esc(p.subtitle)}</p>` : ''}${byline(p)}${shareRow(p)}</header>`
+      : `<header class="ph ph-note"><span class="tag-note">Note</span>${byline(p)}</header>`;
+    const main = `<article class="post${p.title ? '' : ' post-note'}">
+${head}
+${p.html ? `<div class="prose prose-post">${p.html}</div>` : ''}
+<footer class="post-foot">
+${p.tags.length ? `<div class="post-topics"><span>Topics</span><div class="chips">${tagChips(p)}</div></div>` : ''}
+${shareRow(p)}
+</footer>
+</article>
+${rel.length ? `<section class="list related"><h2 class="list-h">Related</h2>${rel.map(row).join('')}</section>` : ''}
+<nav class="pf-nav">${newer ? navCard(newer, '← Newer') : '<span></span>'}${older ? navCard(older, 'Older →') : '<span></span>'}</nav>`;
+    writePage_(p.url, layout({
+      title: p.title ? `${p.title} · ${cfg.name}` : `${cfg.name}: “${excerpt(p.text, 70) || 'A photo'}”`,
+      description: subtitleOf(p, 180), pagePath: p.url, main, type: 'article',
+      image: p.images[0] && p.images[0].src,
+    }));
+  });
 }
 
 /* Your private admin page. Visitors only ever see the code screen. */
@@ -710,8 +719,8 @@ ${themeSwitch()}
 
 function notFoundPage() {
   writeFile('404.html', finalize(layout({
-    title: `Lost thought · ${cfg.name}`, pagePath: '/404.html', noindex: true,
-    main: backBar('Not found') + emptyState('That thought slipped my mind', 'This page doesn’t exist. Try the search, a <button class="linklike" type="button" data-random>random thought</button>, or <a href="/">start from the top</a>.'),
+    title: `Not found · ${cfg.name}`, pagePath: '/404.html', noindex: true,
+    main: masthead(true) + navTabs('') + emptyState('That page slipped my mind', 'It doesn’t exist. Try the search, something <button class="linklike" type="button" data-random>random</button>, or <a href="/">start from the top</a>.'),
   }), 0));
 }
 
@@ -739,7 +748,7 @@ ${items}
 </channel>
 </rss>
 `);
-  const urls = ['/', '/snapshots/', '/brain/', '/all/', ...topicList.map((t) => `/topics/${t.name}/`), ...posts.map((p) => p.url)];
+  const urls = ['/', '/notes/', '/brain/', '/all/', '/about/', '/snapshots/', ...topicList.map((t) => `/topics/${t.name}/`), ...posts.map((p) => p.url)];
   writeFile('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${SITE_URL}${u}</loc></url>`).join('\n')}
@@ -776,15 +785,16 @@ if (!fs.existsSync(path.join(OUT, 'favicon.svg'))) {
 writeFile('.nojekyll', '');
 if (!PREVIEW && DOMAIN) writeFile('CNAME', DOMAIN + '\n');
 
-SIDEBAR = sidebar();
-listPages({ base: '', tab: 'thoughts', items: posts.filter((p) => !p.pinned), withPinned: true, empty: emptyState('No thoughts yet', 'Add a Markdown file to <code>posts/</code> and it shows up here.') });
-snapshotsPage();
+homePages();
+notesPage();
 brainPage();
 topicPages();
+allPage();
+aboutPage();
+snapshotsPage();
 postPages();
-archivePage();
 notFoundPage();
 adminPage();
 feeds();
 
-console.log(`Built ${plural(posts.length, 'thought')} (${plural(topicList.length, 'topic')}) → ${path.relative(ROOT, OUT)}/`);
+console.log(`Built ${plural(posts.length, 'post')} (${plural(topicList.length, 'topic')}) → ${path.relative(ROOT, OUT)}/`);
