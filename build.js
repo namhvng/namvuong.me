@@ -381,7 +381,7 @@ function masthead(compact) {
 ${compact ? '' : `<div class="mast-banner">${cfg.banner ? `<img src="${esc(cfg.banner)}" alt="">` : bannerSvg()}</div>`}
 <div class="mast-id">${avatar(compact ? 'avatar-md' : 'avatar-hero')}
 <div class="mast-txt"><${compact ? 'div' : 'h1'} class="mast-name">${esc(cfg.name)}</${compact ? 'div' : 'h1'}>${cfg.tagline ? `<p class="mast-tag">${esc(cfg.tagline)}</p>` : ''}
-${compact ? '' : `<p class="mast-meta">${plural(posts.length, 'post')} · writing since ${esc(fmt(STARTED, { month: 'long', year: 'numeric' }))}</p>`}</div></div>
+</div></div>
 </section>`;
 }
 
@@ -673,7 +673,7 @@ ${currentlyBlock()}
 <section class="box box-heat"><h3>Writing activity</h3><div class="heat">
 <div class="heat-top"><div><span class="streak-big" data-streak>${STREAK}</span>-day streak</div><div class="muted" data-year-count></div></div>
 <div class="heat-grid" data-heat></div></div></section>
-<p class="about-links">${photos ? '<a href="/snapshots/">See all photos</a> · ' : ''}<a href="/feed.xml">RSS feed</a></p>
+${photos ? '<p class="about-links"><a href="/snapshots/">See all photos</a></p>' : ''}
 </section>`;
   writePage_('/about/', layout({ title: `About · ${cfg.name}`, pagePath: '/about/', main, type: 'profile' }));
 }
@@ -691,7 +691,7 @@ function postPages() {
     const newer = posts[i - 1];
     const older = posts[i + 1];
     const navCard = (q, label) => `<a href="${q.url}"><small>${label}</small><span>${esc(summary(q))}</span></a>`;
-    const rel = related(p);
+    const rel = related(p).filter((q) => q !== newer && q !== older);
     const head = p.title
       ? `<header class="ph"><h1 class="ph-title">${esc(p.title)}</h1>${p.subtitle ? `<p class="ph-sub">${esc(p.subtitle)}</p>` : ''}${byline(p)}${shareRow(p)}</header>`
       : `<header class="ph ph-note"><span class="kicker">Note</span>${byline(p)}</header>`;
