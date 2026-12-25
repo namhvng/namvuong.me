@@ -131,6 +131,45 @@ function linkHashtags(html, found) {
   }).join('');
 }
 
+/* Reads a local image's pixel size, so each <img> can reserve its space and the page doesn't jump. */
+function imageSize(file) {
+  try {
+    const b = fs.readFileSync(file);
+    if (b[0] === 0x89 && b.toString('ascii', 1, 4) === 'PNG') return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+    if (b.toString('ascii', 0, 3) === 'GIF') return { w: b.readUInt16LE(6), h: b.readUInt16LE(8) };
+    if (b[0] === 0xff && b[1] === 0xd8) {
+      let i = 2;
+      while (i + 9 < b.length) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const m = b[i + 1];
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+        if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
+        i += 2 + b.readUInt16BE(i + 2);
+      }
+    }
+    if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') {
+      const t = b.toString('ascii', 12, 16);
+      if (t === 'VP8 ') return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+      if (t === 'VP8L') { const n = b.readUInt32LE(21); return { w: (n & 0x3fff) + 1, h: ((n >> 14) & 0x3fff) + 1 }; }
+      if (t === 'VP8X') return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
+    }
+    if (/\.svg$/i.test(file)) {
+      const m = b.toString('utf8', 0, 4000).match(/viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*"/);
+      if (m) return { w: Math.round(+m[1]), h: Math.round(+m[2]) };
+    }
+  } catch (e) { /* unknown or missing file: leave the tag alone */ }
+  return null;
+}
+function sizeImages(html) {
+  return html.replace(/<img\b[^>]*>/g, (tag) => {
+    if (/\bwidth=/.test(tag)) return tag;
+    const m = tag.match(/\bsrc="(\/[^"?#]+)"/);
+    if (!m) return tag;
+    const d = imageSize(path.join(ROOT, 'public', decode(decodeURIComponent(m[1]))));
+    return d ? tag.replace(/^<img\b/, `<img width="${d.w}" height="${d.h}" decoding="async"`) : tag;
+  });
+}
+
 function loadPosts() {
   const dir = path.join(ROOT, 'posts');
   if (!fs.existsSync(dir)) return [];
@@ -159,7 +198,7 @@ function loadPosts() {
     seen.add(slug);
 
     const tags = new Set(String(meta.tags || meta.topics || '').replace(/[[\]]/g, '').split(',').map(normTag).filter(Boolean));
-    const html = body ? linkHashtags(marked.parse(body), tags) : '';
+    const html = body ? sizeImages(linkHashtags(marked.parse(body), tags)) : '';
     const text = stripHtml(html);
     const images = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => ({
       src: decode((m[0].match(/\bsrc="([^"]*)"/) || [])[1] || ''),
@@ -565,7 +604,7 @@ function homePages() {
     if (!posts.length) {
       main += emptyState('Nothing here yet', 'Your first post will show up here.');
     } else {
-      if (i === 0) main += `<section class="box prompt owner-only" data-prompt hidden></section>${featured(lead)}`;
+      if (i === 0) main += `${featured(lead)}<section class="box prompt owner-only" data-prompt hidden></section>`;
       if (slice.length) main += `<section class="list"><h2 class="list-h">${i === 0 ? 'Latest' : 'More'}</h2>${slice.map(row).join('')}</section>`;
       main += pager('', i, pages);
     }

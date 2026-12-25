@@ -119,7 +119,7 @@
 
   var grid = $('[data-heat]');
   if (grid) {
-    var WEEKS = Math.max(10, Math.min(53, Math.floor((grid.clientWidth + 3) / 17)));
+    var WEEKS = Math.max(10, Math.min(53, Math.floor((grid.clientWidth + 3) / 16)));
     var dow = new Date(Date.parse(TODAY + 'T00:00:00Z')).getUTCDay();
     var start = addDays(TODAY, -((WEEKS - 1) * 7 + dow));
     var label = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
