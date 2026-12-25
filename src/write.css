@@ -118,8 +118,6 @@ textarea.w-input { resize: vertical; line-height: 1.45; }
 
 /* done */
 .w-done { text-align: center; padding-top: 30px; }
-.w-burst { width: 72px; height: 72px; margin: 0 auto 18px; border-radius: 24px; display: grid; place-items: center; font-size: 34px; color: #fff; background: var(--accent); box-shadow: 0 12px 30px color-mix(in srgb, var(--accent) 45%, transparent); animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); }
-@keyframes pop { from { transform: scale(0.4) rotate(-20deg); opacity: 0; } }
 .w-done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; }
 
 /* posts list */

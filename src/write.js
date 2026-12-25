@@ -390,7 +390,7 @@
   function viewUnlock(box) {
     app.innerHTML = `<section class="w-card w-login">
 <div class="w-mark">${esc(W.initials || '')}</div>
-<h1>Hi${W.first ? ' ' + esc(W.first) : ''}.</h1>
+<h1>Unlock</h1>
 <p class="w-lede">Enter your code to post and make changes.</p>
 <form class="w-form" data-unlock novalidate>
 <label class="w-label">Your code<input class="w-input w-code" name="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required autofocus></label>
@@ -454,13 +454,13 @@ ${W.repo ? '' : `<label class="w-label">Your site’s repo<input class="w-input"
 <label class="w-label">Type it again<input class="w-input w-code" name="code2" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" required></label>
 <label class="w-switch"><input type="checkbox" name="keep"><span>Keep me logged in on this device</span></label>
 <p class="w-err" hidden></p>
-<button class="btn btn-accent w-big" type="submit">Lock it in</button>
+<button class="btn btn-accent w-big" type="submit">Save and unlock</button>
 </form>
 </section>`;
     const form = $('[data-setup]', app);
     const err = $('.w-err', form);
     const btn = $('button[type=submit]', form);
-    const fail = (msg) => { err.textContent = msg; err.hidden = false; btn.disabled = false; btn.textContent = 'Lock it in'; };
+    const fail = (msg) => { err.textContent = msg; err.hidden = false; btn.disabled = false; btn.textContent = 'Save and unlock'; };
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       err.hidden = true;
@@ -490,7 +490,6 @@ ${W.repo ? '' : `<label class="w-label">Your site’s repo<input class="w-input"
   function viewSettings() {
     app.innerHTML = `<section class="w-profile">
 <h1>Settings</h1>
-<p class="w-lede">Your code unlocks this page on any device.</p>
 <fieldset><legend>Change your code</legend>
 <form class="w-form" data-newcode novalidate>
 <label class="w-label">New code<small>At least ${MIN_CODE} characters</small><input class="w-input w-code" name="code" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label>
@@ -553,12 +552,6 @@ ${W.repo ? '' : `<label class="w-label">Your site’s repo<input class="w-input"
   }
 
   /* ------------------------------------------------------------ view: compose / edit */
-  function greeting() {
-    const h = +nowParts().hour;
-    const part = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-    return `${part}${W.first ? ', ' + esc(W.first) : ''}`;
-  }
-
   async function viewCompose(arg) {
     const editing = arg.edit || '';
     let d;
@@ -580,14 +573,12 @@ ${W.repo ? '' : `<label class="w-label">Your site’s repo<input class="w-input"
       d = saved || { title: '', body: '', tags: [], mood: '', pinned: false, draft: false, meta: {} };
       if (arg.prompt && !d.body.trim()) d.body = `> ${arg.prompt}\n\n`;
     }
-    const st = streakInfo();
     const dayNum = Math.floor(Date.now() / 864e5);
     let promptIdx = dayNum % PROMPTS.length;
 
     const nudge = editing
-      ? `<div class="w-hello"><span class="w-hi">Editing</span><span class="w-sub">${esc(editing)}</span></div>`
-      : `<div class="w-hello"><span class="w-hi">${greeting()}</span><span class="w-sub">${st.today ? `You’ve written today. ${st.streak}-day streak.` : st.streak ? `Write today to make it ${st.streak + 1} days in a row.` : 'Start a streak today.'}</span></div>
-<div class="w-prompt"><span class="w-prompt-k">Need a nudge?</span><button type="button" class="w-prompt-q" data-use-prompt title="Use this prompt">${esc(PROMPTS[promptIdx])}</button><button type="button" class="icon-btn" data-next-prompt aria-label="Another prompt" title="Another prompt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></div>`;
+      ? `<div class="w-hello"><span class="w-hi">Edit post</span></div>`
+      : `<div class="w-prompt"><span class="w-prompt-k">Writing prompt</span><button type="button" class="w-prompt-q" data-use-prompt title="Use this prompt">${esc(PROMPTS[promptIdx])}</button><button type="button" class="icon-btn" data-next-prompt aria-label="Another prompt" title="Another prompt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></div>`;
 
     app.innerHTML = `<section class="w-compose">
 ${nudge}
@@ -606,8 +597,8 @@ ${nudge}
 <div class="w-preview prose prose-lg" data-preview hidden></div>
 </div>
 <div class="w-field"><div class="w-field-k">Mood <span class="w-opt">optional</span></div>
-<input class="w-input" data-mood placeholder="feeling…" value="${esc(d.mood)}" maxlength="40" autocomplete="off">
-<div class="w-suggest">${MOODS.map((m) => `<button type="button" class="chip-btn" data-mood-pick="${m}">${m}</button>`).join('')}</div></div>
+<input class="w-input" data-mood list="moods" placeholder="e.g. curious" value="${esc(d.mood)}" maxlength="40" autocomplete="off">
+<datalist id="moods">${MOODS.map((m) => `<option value="${m}"></option>`).join('')}</datalist></div>
 <div class="w-switches">
 <label class="w-switch"><input type="checkbox" data-pinned${d.pinned ? ' checked' : ''}><span>Pin to the top</span></label>
 <label class="w-switch"><input type="checkbox" data-draft${d.draft ? ' checked' : ''}><span>Draft (saved, not published)</span></label>
@@ -641,10 +632,6 @@ ${editing ? '<button type="button" class="btn w-danger" data-delete>Delete</butt
         if (c.title.trim() || c.body.trim() || c.mood.trim()) store('writer-draft', JSON.stringify(c)); else store('writer-draft', null);
       }
     };
-    const markMood = () => $all('[data-mood-pick]', app).forEach((b) => b.classList.toggle('on', b.getAttribute('data-mood-pick') === mood.value.trim().toLowerCase()));
-    $all('[data-mood-pick]', app).forEach((b) => b.addEventListener('click', () => { mood.value = mood.value === b.getAttribute('data-mood-pick') ? '' : b.getAttribute('data-mood-pick'); markMood(); save(); }));
-    mood.addEventListener('input', markMood);
-    markMood();
     [title, mood, pinnedEl, draftEl].forEach((el) => el.addEventListener('input', save));
     [pinnedEl, draftEl].forEach((el) => el.addEventListener('change', save));
     body.addEventListener('input', () => { grow(); save(); });
@@ -794,11 +781,9 @@ ${editing ? '<button type="button" class="btn w-danger" data-delete>Delete</butt
     const firstToday = !edited && !draft && !st.today;
     const url = link(urlFor(file));
     app.innerHTML = `<section class="w-card w-done">
-<div class="w-burst" aria-hidden="true">${edited ? '✓' : '✦'}</div>
-<h1>${draft ? 'Draft saved.' : edited ? 'Changes saved.' : 'Out of your head and onto the page.'}</h1>
-<p class="w-lede">${draft ? 'It’s in your repo but won’t show on the site until you turn off Draft.' : firstToday ? `That’s ${st.streak + 1} ${st.streak + 1 === 1 ? 'day' : 'days in a row'}. Nice.` : 'Your site is updating now.'}</p>
+<h1>${draft ? 'Draft saved' : edited ? 'Changes saved' : 'Posted'}</h1>
+<p class="w-lede">${draft ? 'Drafts don’t appear on the site until you turn off Draft.' : firstToday ? `${st.streak + 1}-day streak.` : ''}</p>
 <div class="w-status" data-status></div>
-${draft ? '' : '<p class="w-note">Topics get picked from what you wrote when the site rebuilds.</p>'}
 <div class="w-done-actions">
 <button type="button" class="btn btn-accent" data-again>Write another</button>
 ${draft ? '' : `<a class="btn" href="${esc(url)}" data-view>View it</a>`}
@@ -893,18 +878,17 @@ ${files.length ? `<ul class="w-posts">${files.map(row).join('')}</ul>` : '<p cla
 <label class="btn">Upload<input type="file" accept="image/*" data-upload="${k}" hidden></label>${cfg[k] ? `<button type="button" class="btn" data-img-clear="${k}">Remove</button>` : ''}</div></div>`;
     app.innerHTML = `<section class="w-profile"><form data-profile novalidate>
 <h1>Your profile</h1>
-<p class="w-lede">Changes show up on your site about a minute after you save.</p>
 <fieldset><legend>The basics</legend>
 ${field('name', 'Name')}
 ${field('tagline', 'Tagline', { help: 'The line on your banner', area: true, rows: 2 })}
 ${field('bio', 'Bio', { help: 'Markdown links work: [text](https://…)', area: true, rows: 3 })}
 </fieldset>
-<fieldset><legend>Currently</legend><p class="w-help">Little cards under your bio. Update them whenever. Empty ones are hidden.</p>
+<fieldset><legend>Currently</legend><p class="w-help">Empty cards are hidden.</p>
 <div data-cur-list>${(cur.length ? cur : [['On my mind', '']]).map(curRow).join('')}</div>
 <button type="button" class="btn" data-cur-add>+ Add a card</button></fieldset>
 <fieldset><legend>Pictures</legend>
 ${imgField('avatar', 'Avatar', 'Square works best')}
-${imgField('banner', 'Banner', 'Wide, about 1500 × 500. Without one you get the neuron banner.')}
+${imgField('banner', 'Banner', 'Wide, about 1500 × 500')}
 </fieldset>
 <fieldset><legend>Details</legend>
 ${field('location', 'Location', { ph: 'Optional' })}
