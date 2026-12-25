@@ -372,7 +372,8 @@ ${themeSwitch()}
 
 function navTabs(active) {
   const items = [['home', '/', 'Home'], ['notes', '/notes/', 'Notes'], ['topics', '/brain/', 'Topics'], ['all', '/all/', 'All thoughts'], ['about', '/about/', 'About']];
-  return `<nav class="tabs" aria-label="Sections"><div class="tabs-in">${items.map(([k, h, l]) => `<a href="${h}"${k === active ? ' class="active" aria-current="page"' : ''}>${l}</a>`).join('')}</div></nav>`;
+  const hasNotes = posts.some((p) => !p.title);
+  return `<nav class="tabs" aria-label="Sections"><div class="tabs-in">${items.filter(([k]) => k !== 'notes' || hasNotes).map(([k, h, l]) => `<a href="${h}"${k === active ? ' class="active" aria-current="page"' : ''}>${l}</a>`).join('')}</div></nav>`;
 }
 
 function masthead(compact) {
@@ -394,8 +395,7 @@ function byline(p) {
 function shareRow(p) {
   const url = SITE_URL ? SITE_URL + p.url : p.url;
   return `<div class="share">
-<button class="pill" type="button" data-share="${esc(url)}" data-title="${esc(summary(p))}">${icon('share')}<span>Share</span></button>
-<button class="pill" type="button" data-copy="${esc(url)}">${icon('link')}<span>Copy link</span></button>
+<button class="pill share-btn" type="button" data-share="${esc(url)}" data-title="${esc(summary(p))}">${icon('share')}${icon('link')}<span>Share</span></button>
 ${cfg.email ? `<a class="pill" href="mailto:${esc(cfg.email)}?subject=${encodeURIComponent('Re: ' + summary(p))}">${icon('reply')}<span>Reply</span></a>` : ''}
 <a class="pill owner-only" href="/${ADMIN}/?edit=${encodeURIComponent(p.file)}">${icon('pen')}<span>Edit</span></a>
 </div>`;
@@ -407,10 +407,10 @@ function featured(p) {
   return `<a class="feat" href="${p.url}">
 <div class="feat-img${cov ? '' : ' feat-art'}">${cov ? `<img src="${esc(cov)}" alt="" loading="eager">` : bannerSvg()}</div>
 <div class="feat-txt">
-<span class="kicker">${p.pinned ? 'Start here' : p.title ? 'Latest article' : 'Latest note'}</span>
+${p.pinned ? '<span class="kicker">Start here</span>' : ''}
 <h2 class="feat-title">${esc(p.title || excerpt(p.text, 110))}</h2>
 ${p.title ? `<p class="feat-sub">${esc(subtitleOf(p, 210))}</p>` : ''}
-${metaCaps(cfg.name, dateMed(p), p.title ? `${minutes(p)} min read` : '')}
+${metaCaps(dateMed(p), p.title ? `${minutes(p)} min read` : '')}
 </div></a>`;
 }
 
@@ -419,9 +419,9 @@ function row(p) {
   const cov = coverOf(p);
   const thumb = cov ? `<img class="row-thumb" src="${esc(cov)}" alt="" loading="lazy">` : '';
   if (!p.title) {
-    return `<a class="row row-note" href="${p.url}"><div class="row-txt"><span class="meta"><span class="tag-note">Note</span> · ${esc(dateMed(p).toUpperCase())}</span><p class="row-note-text">${esc(excerpt(p.text, 230) || 'A photo')}</p></div>${thumb}</a>`;
+    return `<a class="row row-note" href="${p.url}"><div class="row-txt">${metaCaps('Note', dateMed(p))}<p class="row-note-text">${esc(excerpt(p.text, 230) || 'A photo')}</p></div>${thumb}</a>`;
   }
-  return `<a class="row" href="${p.url}"><div class="row-txt"><h3 class="row-title">${esc(p.title)}</h3><p class="row-sub">${esc(subtitleOf(p, 150))}</p>${metaCaps(dateMed(p), cfg.name, `${minutes(p)} min`)}</div>${thumb}</a>`;
+  return `<a class="row" href="${p.url}"><div class="row-txt"><h3 class="row-title">${esc(p.title)}</h3><p class="row-sub">${esc(subtitleOf(p, 150))}</p>${metaCaps(dateMed(p), `${minutes(p)} min read`)}</div>${thumb}</a>`;
 }
 
 /* a note on the Notes page */
@@ -510,7 +510,7 @@ function brainMap() {
   } else nodes[0].x = W / 2, nodes[0].y = H / 2;
   const maxN = topicList[0].posts.length;
   const lines = edges.map((e) => `<line data-a="${esc(e.a.t.name)}" data-b="${esc(e.b.t.name)}" x1="${e.a.x.toFixed(1)}" y1="${e.a.y.toFixed(1)}" x2="${e.b.x.toFixed(1)}" y2="${e.b.y.toFixed(1)}" stroke-width="${(1 + e.w * 0.8).toFixed(1)}"/>`).join('');
-  const cells = nodes.map((n) => `<a href="/topics/${n.t.name}/" class="bm-node" data-t="${esc(n.t.name)}"><title>#${esc(n.t.name)}: ${plural(n.t.posts.length, 'thought')}</title><circle class="halo" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${(n.r + 7).toFixed(1)}"/><circle class="core" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${n.r.toFixed(1)}" style="opacity:${(0.45 + 0.55 * (n.t.posts.length / maxN)).toFixed(2)}"/><text x="${n.x.toFixed(1)}" y="${(n.y + n.r + 16).toFixed(1)}">#${esc(n.t.name)}</text></a>`).join('');
+  const cells = nodes.map((n) => `<a href="/topics/${n.t.name}/" class="bm-node" data-t="${esc(n.t.name)}"><title>${esc(n.t.name.replace(/-/g, ' '))}: ${plural(n.t.posts.length, 'post')}</title><circle class="halo" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${(n.r + 7).toFixed(1)}"/><circle class="core" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${n.r.toFixed(1)}" style="opacity:${(0.45 + 0.55 * (n.t.posts.length / maxN)).toFixed(2)}"/><text x="${n.x.toFixed(1)}" y="${(n.y + n.r + 16).toFixed(1)}">${esc(n.t.name.replace(/-/g, ' '))}</text></a>`).join('');
   return `<svg class="brainmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of topics I write about"><g class="bm-links">${lines}</g>${cells}</svg>`;
 }
 
@@ -552,9 +552,9 @@ ${topbar()}
 <main class="page" id="main">
 ${main}
 </main>
-<footer class="foot"><div class="foot-in">${avatar('avatar-xs')}<span>© ${THIS_YEAR} ${esc(cfg.name)}</span><span class="dot">·</span><a href="/about/">About</a><span class="dot">·</span><a href="/all/">All thoughts</a><span class="dot">·</span><a href="/feed.xml">RSS</a></div></footer>
+<footer class="foot"><div class="foot-in"><span>© ${THIS_YEAR} ${esc(cfg.name)}</span><span class="dot">·</span><a href="/feed.xml">RSS</a></div></footer>
 <div class="search-ov" data-search-ov hidden><div class="search" role="dialog" aria-modal="true" aria-label="Search">
-<div class="search-top"><label class="search-field">${icon('search')}<input type="search" placeholder="Search everything I’ve written" autocomplete="off" data-search aria-label="Search"></label><button class="icon-btn" type="button" data-search-close aria-label="Close search">${icon('close')}</button></div>
+<div class="search-top"><label class="search-field">${icon('search')}<input type="search" placeholder="Search posts" autocomplete="off" data-search aria-label="Search"></label><button class="icon-btn" type="button" data-search-close aria-label="Close search">${icon('close')}</button></div>
 <div class="search-results" hidden></div></div></div>
 <div class="toast" role="status" aria-live="polite"></div>
 <script src="/days.js?v=${ASSETS.days}"></script>
@@ -615,7 +615,7 @@ function homePages() {
 function notesPage() {
   const notes = posts.filter((p) => !p.title);
   const main = masthead(true) + navTabs('notes')
-    + `<header class="sec-head"><h1>Notes</h1><p>Quick thoughts, half-formed ideas and things I noticed.</p></header>`
+    + `<header class="sec-head"><h1>Notes</h1></header>`
     + (notes.length ? `<div class="notes">${notes.map(noteCard).join('')}</div>` : emptyState('No notes yet', 'Short posts without a title show up here.'));
   writePage_('/notes/', layout({ title: `Notes · ${cfg.name}`, pagePath: '/notes/', main }));
 }
@@ -625,10 +625,10 @@ function brainPage() {
   const list = topicList.map((t) => `<a class="topic-row" href="/topics/${t.name}/"><span class="tr-name">${esc(t.name.replace(/-/g, ' '))}</span><span class="tr-last">${esc(summary(t.posts[0]))}</span><span class="tr-n">${t.posts.length}</span></a>`).join('');
   const body = map
     ? `<div class="bm-wrap">${map}</div><h2 class="list-h">All topics</h2><div class="topic-list">${list}</div>`
-    : emptyState('No topics yet', 'Topics appear on their own once a few posts share a subject. Keep writing.');
+    : emptyState('No topics yet', 'Topics appear once a few posts share a subject.');
   writePage_('/brain/', layout({
     title: `Topics · ${cfg.name}`, pagePath: '/brain/',
-    main: masthead(true) + navTabs('topics') + `<header class="sec-head"><h1>Topics</h1><p>The subjects I keep coming back to, found automatically from what I write. Bigger dots come up more often, and lines join topics that appear in the same post.</p></header>` + body,
+    main: masthead(true) + navTabs('topics') + `<header class="sec-head"><h1>Topics</h1><p>Found automatically from what I write.</p></header>` + body,
   }));
 }
 
@@ -651,11 +651,11 @@ function allPage() {
     const m = p.day.slice(0, 7);
     if (y !== year) { body += `<h2 class="arch-year">${y}</h2>`; year = y; month = ''; }
     if (m !== month) { body += `<h3 class="arch-month" id="m-${m}">${esc(fmt(p.date, { month: 'long' }))}</h3>`; month = m; }
-    body += `<a class="arch-item" href="${p.url}"><time datetime="${p.date.toISOString()}">${esc(fmt(p.date, { month: 'short', day: 'numeric' }))}</time><span class="arch-text">${p.title ? `<b>${esc(p.title)}</b>` : esc(excerpt(p.text, 140) || 'A photo')}</span><span class="arch-kind">${p.title ? 'Article' : 'Note'}</span></a>`;
+    body += `<a class="arch-item" href="${p.url}"><time datetime="${p.date.toISOString()}">${esc(fmt(p.date, { month: 'short', day: 'numeric' }))}</time><span class="arch-text">${p.title ? `<b>${esc(p.title)}</b>` : esc(excerpt(p.text, 140) || 'A photo')}</span>${p.title ? '' : '<span class="arch-kind">Note</span>'}</a>`;
   }
   writePage_('/all/', layout({
     title: `All thoughts · ${cfg.name}`, description: `Everything ${cfg.name} has written, newest first.`, pagePath: '/all/',
-    main: masthead(true) + navTabs('all') + `<header class="sec-head"><h1>All thoughts</h1><p>${plural(posts.length, 'post')}, newest first.</p></header>` + (body || emptyState('Nothing here yet', 'Everything you write will be listed here.')),
+    main: masthead(true) + navTabs('all') + `<header class="sec-head"><h1>All thoughts</h1><p>${plural(posts.length, 'post')}</p></header>` + (body || emptyState('Nothing here yet', 'Everything you write will be listed here.')),
   }));
 }
 
@@ -666,11 +666,10 @@ function aboutPage() {
   meta.push(`<li>${icon('calendar')}<span>Writing since ${esc(fmt(STARTED, { month: 'long', year: 'numeric' }))}</span></li>`);
   const photos = posts.some((p) => p.images.length);
   const main = masthead(false) + navTabs('about') + `<section class="about">
-<div class="about-top"><h1>About</h1><a class="pill owner-only" href="/${ADMIN}/#details">${icon('pen')}<span>Edit profile</span></a></div>
+<div class="about-top owner-only"><a class="pill" href="/${ADMIN}/#details">${icon('pen')}<span>Edit profile</span></a></div>
 ${cfg.bio ? `<div class="about-bio">${marked.parse(cfg.bio)}</div>` : ''}
 ${currentlyBlock()}
 <ul class="pmeta">${meta.join('')}</ul>
-<div class="stats"><div><b>${posts.length}</b><span>posts</span></div><div><b>${posts.filter((p) => p.title).length}</b><span>articles</span></div><div><b data-streak>${STREAK}</b><span>day streak</span></div><div><b>${topicList.length}</b><span>topics</span></div></div>
 <section class="box box-heat"><h3>Writing activity</h3><div class="heat">
 <div class="heat-top"><div><span class="streak-big" data-streak>${STREAK}</span>-day streak</div><div class="muted" data-year-count></div></div>
 <div class="heat-grid" data-heat></div></div></section>
@@ -695,7 +694,7 @@ function postPages() {
     const rel = related(p);
     const head = p.title
       ? `<header class="ph"><h1 class="ph-title">${esc(p.title)}</h1>${p.subtitle ? `<p class="ph-sub">${esc(p.subtitle)}</p>` : ''}${byline(p)}${shareRow(p)}</header>`
-      : `<header class="ph ph-note"><span class="tag-note">Note</span>${byline(p)}</header>`;
+      : `<header class="ph ph-note"><span class="kicker">Note</span>${byline(p)}</header>`;
     const main = `<article class="post${p.title ? '' : ' post-note'}">
 ${head}
 ${p.html ? `<div class="prose prose-post">${p.html}</div>` : ''}
@@ -759,7 +758,7 @@ ${themeSwitch()}
 function notFoundPage() {
   writeFile('404.html', finalize(layout({
     title: `Not found · ${cfg.name}`, pagePath: '/404.html', noindex: true,
-    main: masthead(true) + navTabs('') + emptyState('That page slipped my mind', 'It doesn’t exist. Try the search, something <button class="linklike" type="button" data-random>random</button>, or <a href="/">start from the top</a>.'),
+    main: masthead(true) + navTabs('') + emptyState('Page not found', '<a href="/">Go to the home page</a>'),
   }), 0));
 }
 

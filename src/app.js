@@ -73,6 +73,10 @@
   });
 
   /* ---------------------------------------------------- copy link / share */
+  if (!navigator.share) {
+    doc.classList.add('no-share');
+    $all('.share-btn span').forEach(function (el) { el.textContent = 'Copy link'; });
+  }
   function copy(text) {
     if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
     return new Promise(function (resolve, reject) {
@@ -286,14 +290,14 @@
   if (promptBox && OWNER) {
     var drawPrompt = function (idx) {
       if (DAYS[TODAY]) {
-        promptBox.innerHTML = '<small>Today’s brain dump</small><p>Done. That’s ' + streak + (streak === 1 ? ' day' : ' days in a row') + '. Got another one in you?</p>' +
+        promptBox.innerHTML = '<small>Today</small><p>You’ve posted today. ' + streak + '-day streak.</p>' +
           '<div class="prompt-actions"><button class="btn btn-accent" type="button" data-new-post>Write another</button></div>';
         return;
       }
       var dayNum = Math.floor(Date.parse(TODAY + 'T00:00:00Z') / 864e5);
       var i = idx === undefined ? dayNum % PROMPTS.length : idx;
       var q = PROMPTS[i];
-      promptBox.innerHTML = '<small>' + (streak ? 'Keep your ' + streak + '-day streak alive' : 'Today’s prompt') + '</small><p>' + esc(q) + '</p>' +
+      promptBox.innerHTML = '<small>Writing prompt</small><p>' + esc(q) + '</p>' +
         '<div class="prompt-actions"><button class="btn btn-accent" type="button" data-new-post data-prompt-text="' + esc(q) + '">Write about this</button>' +
         '<button class="icon-btn" type="button" data-prompt-next title="Different prompt" aria-label="Show a different prompt">' +
         '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></div>';
