@@ -36,10 +36,11 @@ const thm = () => $('#theme').textContent = document.documentElement.dataset.the
 $('#theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; store.set('theme', t); thm(); route() };
 
 /* ---------- helpers ---------- */
-const VIEWS = [['warriors', 'Warriors'], ['players', 'Players'], ['compare', 'Compare'], ['lineups', 'Lineups'], ['targets', 'Targets'], ['scout', 'Scouting'], ['data', 'Data']];
+const VIEWS = [['warriors', 'Warriors'], ['players', 'Players'], ['compare', 'Compare'], ['lineups', 'Lineups'], ['targets', 'Targets'], ['scout', 'Scouting'], ['changes', 'Changes'], ['data', 'Data']];
 function start(d, local) {
   D = d; P = d.players; T = d.teams; G = d.meta.gsw; CUR = d.meta.season; d.skills.forEach((s, i) => SKI[s[0]] = i);
   $('#lock').hidden = true; $('#app').hidden = false; if (local) $('#out').hidden = true;
+  const old = (Date.now() - new Date(d.meta.built)) / 864e5; if (old > 9) { $('#stale').hidden = false; $('#stale').textContent = `Last updated ${Math.floor(old)} days ago. The weekly update is overdue.` }
   $('#nav').innerHTML = VIEWS.map(v => `<a href="#${v[0]}">${v[1]}</a>`).join(''); addEventListener('hashchange', route); route();
 }
 const fx = (v, d = 1) => v == null ? '–' : (+v).toFixed(d), sg = (v, d = 1) => { if (v == null) return '–'; const a = Math.abs(v).toFixed(d); return (+a === 0 ? '' : v > 0 ? '+' : '−') + a };
@@ -242,7 +243,7 @@ V.targets = m => {
   <details><summary>Change what matters</summary><h3>Overall score</h3><div class="sl">${sl('value', 'Projected impact', TW.value)}${sl('fit', 'Fit with Curry', TW.fit)}${sl('need', 'Fills a Warriors weakness', TW.need)}</div><h3 style="margin-top:16px">Fit with Curry</h3><div class="sl">${Object.entries(FW).map(([k, v]) => sl('f:' + k, D.skills[SKI[k]][1], v, 1.5, .1)).join('')}</div></details>
   <div id="tt"></div>${hasPay ? '' : '<p class="m" style="margin-top:12px">Salaries aren’t loaded, so cost isn’t part of the score.</p>'}
   <h2>Where the Warriors trail the league</h2><div id="nd"></div>
-  <h2>Trade math</h2><p>Enter 2026–27 salaries in millions. The Warriors are reported to be hard-capped at the second apron this season.</p><div class="bar"><label>Warriors payroll now <input type="number" id="t0" value="" step="0.1" style="width:90px"></label><label>Salary sent out <input type="number" id="t1" step="0.1" style="width:90px"></label><label>Salary taken back <input type="number" id="t2" step="0.1" style="width:90px"></label></div><div id="tm"></div>`;
+  ${D.cap ? `<h2>Trade math</h2><p>Enter 2026–27 salaries in millions. The Warriors are reported to be hard-capped at the second apron this season.</p><div class="bar"><label>Warriors payroll now <input type="number" id="t0" value="" step="0.1" style="width:90px"></label><label>Salary sent out <input type="number" id="t1" step="0.1" style="width:90px"></label><label>Salary taken back <input type="number" id="t2" step="0.1" style="width:90px"></label></div><div id="tm"></div>` : ''}`;
   const draw = () => {
     FITC = null; const n = TW.value + TW.fit + TW.need || 1;
     const rows = D.targets.filter(t => P[t[0]] && t[3] >= TW.avail && (P[t[0]].age || 25) <= TW.age && (!$('#tr').value || P[t[0]].role === $('#tr').value)).map(t => { const f = fitPct(t[0]) ?? 50; return { i: t[0], v: t[1], f, n: t[2], a: t[3], rk: t[4], from: t[5], nx: t[6], pay: t[7], s: (TW.value * t[1] + TW.fit * f + TW.need * t[2]) / n * (.35 + .65 * t[3] / 100) } });
@@ -252,7 +253,7 @@ V.targets = m => {
   $('#av').oninput = e => { TW.avail = +e.target.value || 0; draw() }; $('#ag').oninput = e => { TW.age = +e.target.value || 45; draw() }; $('#tr').onchange = draw; draw();
   table($('#nd'), Object.entries(D.need).filter(x => x[1] < 0).sort((a, b) => a[1] - b[1]).slice(0, 8), [['Skill', x => D.skills[SKI[x[0]]][1], null, 'tl'], ['Against other teams', x => sg(x[1], 1) + ' SD'], ['Targets who help most', x => D.targets.filter(t => P[t[0]]?.k && t[3] >= TW.avail).sort((a, b) => P[b[0]].k[SKI[x[0]]] * P[b[0]].r[2] ** 0 - P[a[0]].k[SKI[x[0]]]).slice(0, 4).map(t => pl(t[0])).join(', '), null, 'tl w']], { cls: '' });
   const tm = () => { const [a, o, i] = ['#t0', '#t1', '#t2'].map(s => parseFloat($(s).value)), C = D.cap; if (!(o > 0) || !(i >= 0) || !(a > 0)) { $('#tm').innerHTML = ''; return } const post = a - o + i, tpe = 7.5 * C.cap / 136.021, mxs = o <= tpe ? 2 * o + .25 : o <= 4 * tpe ? o + tpe : 1.25 * o + .25, more = i > o + 1e-9, line = (ok, t) => `<li>${ok ? '✓' : '✕'} <span class="${ok ? 'good' : 'bad'}">${ok ? 'OK' : 'Not allowed'}</span>: ${t}</li>`;
-    $('#tm').innerHTML = `<ol class="plan">${line(post <= C.apron2, `payroll would be $${fx(post)}M against a second apron of $${C.apron2}M.`)}${more ? line(post <= C.apron1, `taking back more than you send is only possible if payroll ends under the first apron, $${C.apron1}M.`) + line(i <= mxs, `at $${fx(o)}M out, the most you can take back is about $${fx(mxs)}M.`) : line(true, 'taking back equal or less salary passes the matching rule.')}</ol><p class="m" style="margin-top:8px">Covers one-for-one salary matching. Combining players, exceptions, bonuses and draft-pick rules need a manual check.</p>` }; $$('#t0,#t1,#t2').forEach(e => e.oninput = tm);
+    $('#tm').innerHTML = `<ol class="plan">${line(post <= C.apron2, `payroll would be $${fx(post)}M against a second apron of $${C.apron2}M.`)}${more ? line(post <= C.apron1, `taking back more than you send is only possible if payroll ends under the first apron, $${C.apron1}M.`) + line(i <= mxs, `at $${fx(o)}M out, the most you can take back is about $${fx(mxs)}M.`) : line(true, 'taking back equal or less salary passes the matching rule.')}</ol><p class="m" style="margin-top:8px">Covers one-for-one salary matching. Combining players, exceptions, bonuses and draft-pick rules need a manual check.</p>` }; if (D.cap) $$('#t0,#t1,#t2').forEach(e => e.oninput = tm);
 };
 
 let SC;
@@ -272,6 +273,21 @@ V.scout = (m, id) => {
   table($('#gu'), top, [['Scorer', pl, null, 'tl'], ['Points', i => fx(minutes(i)?.[3])], ['Go-to plays', i => (P[i].pt || []).filter(r => r[0] === CUR && r[2] === 'off' && r[1] !== 'misc').sort((a, b) => b[3] - a[3]).slice(0, 2).map(r => `${PT[r[1]]} (${fx(r[4], 2)})`).join(', '), null, 'tl w'], ['Best record against him', i => { const g = (P[i].gd || []).filter(r => !isOut(r[0]) && r[1] >= 20).map(r => [r, (r[2] - r[3]) / (r[1] + 60)]).sort((a, b) => a[1] - b[1]).slice(0, 2); return g.length ? g.map(([r]) => `${esc(last(r[0]))}: ${fx(r[2], 0)} pts on ${r[1]} poss, usually ${fx(r[3], 0)}`).join('<br>') : '<span class="m">Too few possessions</span>' }, null, 'tl w'], ['On paper', i => { const tall = P[i].ht || 78; return roster(G).filter(j => !isOut(j) && mpg(j) > 8 && P[j].k && Math.abs((P[j].ht || 78) - tall) <= 4).map(j => [j, P[j].k[SKI.matchup_defense] + .5 * P[j].k[SKI.matchup_difficulty] - 4 * Math.abs((P[j].ht || 78) - tall)]).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => esc(last(x[0]))).join(', ') || '–' }, null, 'tl', 'From size and matchup-defense skill']], { cls: '' });
   table($('#rt'), roster(SC).filter(i => mpg(i) > 0), [['Player', pl, nm, 'tl'], ['Role', i => P[i].role || '–', i => P[i].role || '', 'tl'], ['Min', i => fx(mpg(i)), mpg], ['Pts', i => fx(minutes(i)[3]), i => minutes(i)[3]], ['3P%', i => fx(minutes(i)[9]), i => minutes(i)[9]], ['Offense', i => sgc(P[i].r[0]), i => P[i].r[0]], ['Defense', i => sgc(P[i].r[1]), i => P[i].r[1]], ['Net', i => `<b>${sgc(P[i].r[2])}</b>`, i => P[i].r[2]], ['Status', status, null, 'tl']], { sort: 2, limit: 12 });
   table($('#fv'), o.five, [['Lineup', l => l[0].map(last).map(esc).join(', '), null, 'tl w'], ['Minutes', l => l[1]], ['Net', l => sgc(blend(l).raw)], ['Best estimate', l => { const b = blend(l); return `<b>${sgc(b.net)}</b> <span class="m">±${fx(1.28 * b.sd)}</span>` }]], { cls: '' });
+};
+
+let HX;
+V.changes = m => {
+  const h = D.hist, ds = h?.dates || [];
+  if (ds.length < 2) { m.innerHTML = `<h1 style="margin-bottom:16px">Changes</h1><p>${ds.length ? `The first saved results are from ${dt(ds[0])}. ` : ''}Changes appear here after the next weekly update.</p>`; return }
+  const z = ds.length - 1; if (HX == null || HX >= z) HX = z - 1;
+  m.innerHTML = `<div class="top"><h1>Changes</h1><label>Compare ${dt(ds[z])} with <select id="hx">${ds.slice(0, -1).map((d, i) => `<option value="${i}"${i === HX ? ' selected' : ''}>${dt(d)}</option>`).join('')}</select></label></div><div class="g2"><section><h2>Ratings up</h2><div id="u"></div></section><section><h2>Ratings down</h2><div id="d"></div></section></div><h2>Warriors</h2><div id="w"></div><h2>Target list</h2><div id="t"></div>`;
+  $('#hx').onchange = e => { HX = +e.target.value; V.changes(m) };
+  const g = (o, i) => { const v = o[i]; return v && v[z] != null && v[HX] != null ? [i, v[HX], v[z], v[z] - v[HX]] : null }, all = Object.keys(h.net).filter(i => P[i] && mpg(i) >= 10).map(i => g(h.net, i)).filter(Boolean).sort((a, b) => b[3] - a[3]);
+  const c = [['Player', x => pl(x[0]), null, 'tl'], ['Team', x => ab(P[x[0]].t), null, 'tl'], ['Before', x => sg(x[1])], ['Now', x => sg(x[2])], ['Change', x => sgc(x[3], 2, .005)]];
+  table($('#u'), all.filter(x => x[3] > 0).slice(0, 10), c, { cls: '' }); table($('#d'), all.filter(x => x[3] < 0).slice(-10).reverse(), c, { cls: '' });
+  table($('#w'), roster(G).map(i => g(h.net, i)).filter(Boolean), [c[0], c[2], c[3], [c[4][0], c[4][1], x => x[3]]], { cls: '', sort: 3 });
+  const r = Object.keys(h.rank).filter(i => P[i]).map(i => { const v = h.rank[i]; return v[z] == null ? null : [i, v[HX], v[z], v[HX] == null ? null : v[HX] - v[z]] }).filter(Boolean).sort((a, b) => a[2] - b[2]).slice(0, 25);
+  table($('#t'), r, [['Player', x => pl(x[0]), null, 'tl'], ['Team', x => ab(P[x[0]].t), null, 'tl'], ['Rank', x => x[2]], ['Before', x => x[1] ?? 'New'], ['Moved', x => x[3] ? `<span class="${x[3] > 0 ? 'good' : 'bad'}">${x[3] > 0 ? '↑' : '↓'} ${Math.abs(x[3])}</span>` : '–']], { cls: '' });
 };
 
 V.data = m => {
