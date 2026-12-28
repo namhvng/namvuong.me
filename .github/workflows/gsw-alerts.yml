@@ -1,0 +1,48 @@
+# Emails the owner when the Warriors engine on the mini PC fails or goes quiet.
+# It reads status.json from the gsw-status branch and opens an issue; GitHub emails you about it.
+name: Warriors engine alerts
+
+on:
+  push:
+    branches: [gsw-status]
+  schedule:
+    - cron: "23 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: gsw-alerts
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo, label = 'warriors-engine';
+            let s;
+            try {
+              const r = await github.rest.repos.getContent({ owner, repo, path: 'status.json', ref: 'gsw-status' });
+              s = JSON.parse(Buffer.from(r.data.content, 'base64').toString());
+            } catch (e) { if (e.status === 404) { core.info('No status yet.'); return } throw e }
+            const hours = t => t ? (Date.now() - Date.parse(t)) / 36e5 : Infinity;
+            let title = null, body = '';
+            if (s.state === 'test') { title = 'Test alert: Warriors engine'; body = 'Alerts are working. This issue closes itself after the next normal run.' }
+            else if (s.state === 'failed') { title = `Warriors engine: ${s.stage} failed`; body = s.message }
+            else if (hours(s.heartbeat) > 72) { title = 'Warriors engine: no word from the mini PC'; body = `Last contact was ${s.heartbeat}. The PC may be off, offline, or its scheduled tasks may be disabled.` }
+            else if (hours(s.published) > 9 * 24) { title = 'Warriors engine: weekly update is overdue'; body = `The dashboard was last published ${s.published}.` }
+            const open = (await github.rest.issues.listForRepo({ owner, repo, labels: label, state: 'open' })).data;
+            if (!title) {
+              for (const i of open) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: i.number, body: 'Recovered. The latest run succeeded.' });
+                await github.rest.issues.update({ owner, repo, issue_number: i.number, state: 'closed' });
+              }
+              return;
+            }
+            if (open.some(i => i.title === title)) return;
+            const note = `@${owner} ${body}\n\nThe dashboard keeps showing the last good version. Details are in the \`data/logs\` folder on the mini PC.`;
+            await github.rest.issues.create({ owner, repo, title, body: note, labels: [label] });
