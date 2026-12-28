@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Warriors research</title>
+<script>(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}document.documentElement.setAttribute('data-theme',t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))})()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="lock" hidden>
+  <form id="lf" autocomplete="on">
+    <h1>Warriors research</h1>
+    <input type="text" name="username" value="gsw" autocomplete="username" hidden>
+    <label for="pw">Password</label>
+    <div class="row"><input id="pw" type="password" autocomplete="current-password" required><button class="btn main" id="go">Open</button></div>
+    <label class="chk"><input type="checkbox" id="keep" checked> Keep me signed in on this device</label>
+    <p id="err" role="alert"></p>
+  </form>
+</div>
+<div id="app" hidden>
+  <header><nav id="nav" aria-label="Sections"></nav>
+    <div class="tools"><button id="theme" class="btn ghost" >Dark</button><button id="out" class="btn ghost">Lock</button></div></header>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div id="tip" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
