@@ -38,3 +38,5 @@ input[type=range]{accent-color:var(--fg);width:110px}details{margin:10px 0}summa
 @media(max-width:640px){header{padding:0 8px}main{padding:18px 14px 60px}h1{font-size:26px}.stats{gap:12px 24px}.stats b{font-size:20px}.stick td:first-child,.stick th:first-child{position:sticky;left:0;background:var(--bg);max-width:140px;overflow:hidden;text-overflow:ellipsis}}
 @media print{header{display:none}}
 #stale{max-width:none;margin:0;padding:9px 20px;background:var(--field);border-bottom:1px solid var(--line)}
+.pick{display:grid;gap:0}.pick label{display:grid;grid-template-columns:22px 1fr 74px 48px;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line);cursor:pointer}.pick label:hover{background:var(--hover)}.pick .num{text-align:right}
+td.wr{white-space:normal;min-width:112px}
