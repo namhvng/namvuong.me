@@ -40,7 +40,7 @@ const VIEWS = [['warriors', 'Warriors'], ['players', 'Players'], ['compare', 'Co
 function start(d, local) {
   D = d; P = d.players; T = d.teams; G = d.meta.gsw; CUR = d.meta.season; d.skills.forEach((s, i) => SKI[s[0]] = i);
   $('#lock').hidden = true; $('#app').hidden = false; if (local) $('#out').hidden = true;
-  const old = (Date.now() - new Date(d.meta.built)) / 864e5; if (old > 9) { $('#stale').hidden = false; $('#stale').textContent = `Last updated ${Math.floor(old)} days ago. The weekly update is overdue.` }
+  const old = (Date.now() - new Date(d.meta.built)) / 864e5; if (old > 9) { $('#stale').hidden = false; $('#stale').textContent = `Last updated ${Math.floor(old)} days ago. Updates have stopped.` }
   $('#nav').innerHTML = VIEWS.map(v => `<a href="#${v[0]}">${v[1]}</a>`).join(''); addEventListener('hashchange', route); route();
 }
 const fx = (v, d = 1) => v == null ? '–' : (+v).toFixed(d), sg = (v, d = 1) => { if (v == null) return '–'; const a = Math.abs(v).toFixed(d); return (+a === 0 ? '' : v > 0 ? '+' : '−') + a };
