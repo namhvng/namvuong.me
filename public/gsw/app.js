@@ -36,9 +36,9 @@ const thm = () => $('#theme').textContent = document.documentElement.dataset.the
 $('#theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; store.set('theme', t); thm(); route() };
 
 /* ---------- helpers ---------- */
-const VIEWS = [['warriors', 'Warriors'], ['players', 'Players'], ['compare', 'Compare'], ['lineups', 'Lineups'], ['targets', 'Targets'], ['cap', 'Cap'], ['scout', 'Scouting'], ['changes', 'Changes'], ['data', 'Data']];
+const VIEWS = [['warriors', 'Warriors'], ['players', 'Players'], ['stats', 'Stats'], ['compare', 'Compare'], ['lineups', 'Lineups'], ['targets', 'Targets'], ['cap', 'Cap'], ['scout', 'Scouting'], ['changes', 'Changes'], ['data', 'Data']];
 function start(d, local) {
-  D = d; P = d.players; T = d.teams; G = d.meta.gsw; CUR = d.meta.season; d.skills.forEach((s, i) => SKI[s[0]] = i);
+  D = d; P = d.players; T = d.teams; G = d.meta.gsw; CUR = d.meta.season; d.skills.forEach((s, i) => SKI[s[0]] = i); d.adv?.defs.forEach((s, i) => AX[s[0]] = i);
   $('#lock').hidden = true; $('#app').hidden = false; if (local) $('#out').hidden = true;
   const old = (Date.now() - new Date(d.meta.built)) / 864e5; if (old > 9) { $('#stale').hidden = false; $('#stale').textContent = `Last updated ${Math.floor(old)} days ago. Updates have stopped.` }
   $('#nav').innerHTML = VIEWS.map(v => `<a href="#${v[0]}">${v[1]}</a>`).join(''); addEventListener('hashchange', route); route();
@@ -155,10 +155,10 @@ const cdf = z => { const t = 1 / (1 + .2316419 * Math.abs(z)), p = .3989423 * Ma
 
 const PF = { q: '', team: '', role: '', min: 12, x: 'off_ball', y: 'three_accuracy' };
 V.players = m => {
-  const roles = [...new Set(Object.values(P).map(p => p.role).filter(Boolean))].sort(), axes = [['net', 'Net rating'], ['o', 'Offense rating'], ['d', 'Defense rating'], ['age', 'Age'], ['min', 'Minutes'], ['usg', 'Usage'], ...D.skills.map(s => [s[0], s[1]])], op = v => axes.map(a => `<option value="${a[0]}"${a[0] === v ? ' selected' : ''}>${a[1]}</option>`).join('');
+  const roles = [...new Set(Object.values(P).map(p => p.role).filter(Boolean))].sort(), axes = [['net', 'Net rating'], ['o', 'Offense rating'], ['d', 'Defense rating'], ['age', 'Age'], ['min', 'Minutes'], ['usg', 'Usage'], ...D.skills.map(s => [s[0], s[1]])], opt = (a, v) => a.map(a => `<option value="${a[0]}"${a[0] === v ? ' selected' : ''}>${a[1]}</option>`).join(''), op = v => `<optgroup label="Ratings and skills">${opt(axes, v)}</optgroup>` + (D.adv ? agroups().map(g => `<optgroup label="${g}">${opt(D.adv.defs.filter(d => d[1] === g).map(d => ['a:' + d[0], d[2]]), v)}</optgroup>`).join('') : '');
   m.innerHTML = `<h1 style="margin-bottom:16px">Players</h1><div class="bar"><input type="search" id="q" placeholder="Search players" aria-label="Search players" value="${esc(PF.q)}"><select id="tm" aria-label="Team"><option value="">All teams</option>${Object.entries(T).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([k, t]) => `<option value="${k}"${k === PF.team ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select><select id="ro" aria-label="Role"><option value="">All roles</option>${roles.map(r => `<option${r === PF.role ? ' selected' : ''}>${r}</option>`).join('')}</select><label>Minutes at least <input type="number" id="mn" min="0" max="40" value="${PF.min}" style="width:64px"></label></div>
   <div class="bar"><label>Across <select id="ax">${op(PF.x)}</select></label><label>Up <select id="ay">${op(PF.y)}</select></label></div><div id="sc"></div><div id="tb" style="margin-top:20px"></div>`;
-  const val = (i, k) => ({ net: P[i].r[2], o: P[i].r[0], d: P[i].r[1], age: P[i].age, min: mpg(i), usg: P[i].usg })[k] ?? P[i].v?.[SKI[k]];
+  const val = (i, k) => k.startsWith('a:') ? adv(i, k.slice(2))[0] : ({ net: P[i].r[2], o: P[i].r[0], d: P[i].r[1], age: P[i].age, min: mpg(i), usg: P[i].usg })[k] ?? P[i].v?.[SKI[k]];
   const draw = () => {
     PF.q = $('#q').value; PF.team = $('#tm').value; PF.role = $('#ro').value; PF.min = +$('#mn').value || 0; PF.x = $('#ax').value; PF.y = $('#ay').value; const f = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const r = Object.keys(P).filter(i => (!PF.q || f(nm(i)).includes(f(PF.q))) && (!PF.team || P[i].t == PF.team) && (!PF.role || P[i].role === PF.role) && mpg(i) >= PF.min);
@@ -168,7 +168,7 @@ V.players = m => {
       const mx = pts.reduce((a, p) => a + p[1], 0) / pts.length, my = pts.reduce((a, p) => a + p[2], 0) / pts.length, r_ = pts.reduce((a, p) => a + (p[1] - mx) * (p[2] - my), 0) / Math.sqrt(pts.reduce((a, p) => a + (p[1] - mx) ** 2, 0) * pts.reduce((a, p) => a + (p[2] - my) ** 2, 0)), tk = (a, b) => { const raw = (b - a) / 6, e = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 5, 10].map(k => k * e).find(k => k >= raw), o = []; for (let v = Math.ceil(a / st) * st; v <= b; v += st)o.push(+v.toFixed(6)); return o }, dg = t => t.some(v => v % 1) ? 1 : 0, tx = tk(x0, x1), ty = tk(y0, y1);
       const far = new Set([...pts].sort((a, b) => Math.abs((b[1] - mx) / (x1 - x0)) + Math.abs((b[2] - my) / (y1 - y0)) - Math.abs((a[1] - mx) / (x1 - x0)) - Math.abs((a[2] - my) / (y1 - y0))).slice(0, 14).map(p => p[0])), used = [];
       const lab = p => { if (!far.has(p[0]) && P[p[0]].t !== G) return ''; const X = x(p[1]), Y = y(p[2]); if (used.some(u => Math.abs(u[0] - X) < 92 && Math.abs(u[1] - Y) < 15)) return ''; used.push([X, Y]); const e = X > W - 110; return `<text class="ink" x="${X + (e ? -9 : 9)}" y="${Y + 4}" text-anchor="${e ? 'end' : 'start'}">${esc(last(p[0]))}</text>` };
-      const nmx = axes.find(a => a[0] === PF.x)[1], nmy = axes.find(a => a[0] === PF.y)[1], sorted = [...pts].sort((a, b) => (P[a[0]].t === G) - (P[b[0]].t === G));
+      const nam = k => k.startsWith('a:') ? D.adv.defs[AX[k.slice(2)]][2] : axes.find(a => a[0] === k)[1], nmx = nam(PF.x), nmy = nam(PF.y), sorted = [...pts].sort((a, b) => (P[a[0]].t === G) - (P[b[0]].t === G));
       $('#sc').innerHTML = `<div class="tw"><svg viewBox="0 0 ${W} ${H}" style="min-width:640px" role="img" aria-label="${nmx} against ${nmy}"><path d="M${x(md(1))} 0V${H - B}M${L} ${y(md(2))}H${W}" stroke="${css('--line2')}" stroke-dasharray="3 4"/>${tx.map(v => `<text x="${x(v)}" y="${H - B + 17}" text-anchor="middle">${fx(v, dg(tx))}</text>`).join('')}${ty.map(v => `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${fx(v, dg(ty))}</text>`).join('')}<text class="ink" x="${W - 12}" y="${H - 4}" text-anchor="end">${nmx} →</text><text class="ink" x="${L}" y="12">↑ ${nmy}</text>${sorted.map(p => `<a href="#player/${p[0]}"><circle cx="${x(p[1])}" cy="${y(p[2])}" r="${P[p[0]].t === G ? 6.5 : 4.5}" fill="${css(P[p[0]].t === G ? '--gold' : '--blue')}" fill-opacity="${P[p[0]].t === G ? 1 : .55}" stroke="${css('--bg')}" stroke-width="1.5" data-tip="${esc(nm(p[0]))}, ${ab(P[p[0]].t)}\n${nmx}: ${fx(p[1])}\n${nmy}: ${fx(p[2])}"/></a>`).join('')}${[...sorted].reverse().map(lab).join('')}</svg></div><div><span class="key"><i style="background:var(--gold)"></i>Warriors</span><span class="key"><i style="background:var(--blue)"></i>Everyone else</span><span class="m">Correlation ${fx(r_, 2)} across ${pts.length} players. Dashed lines are medians.</span></div>`;
     } else $('#sc').innerHTML = '';
     const s = (n, k) => [n, i => fx(minutes(i)?.[k]), i => minutes(i)?.[k]];
@@ -186,7 +186,7 @@ V.player = (m, id) => {
   <h2>Play types</h2><div id="pt"></div>
   <div class="g2">${p.md ? `<section><h2>Guarded most this season</h2><div id="md"></div></section>` : ''}${p.gd ? `<section><h2>Guarded by the Warriors</h2><div id="gd"></div></section>` : ''}</div>
   ${D.cap && p.c ? `<h2>Contract</h2>${p.c.two ? '<p>Two-way contract.</p>' : `<div class="tw"><table><thead><tr>${D.cap.years.map(y => `<th style="text-align:left">${seas(y)}</th>`).join('')}</tr></thead><tbody><tr>${D.cap.years.map((y, j) => `<td style="text-align:left">${p.c.s[j] ? M(p.c.s[j], 2) : ''}${p.c.o[j] && OPT[p.c.o[j]] ? ` <span class="m">${OPT[p.c.o[j]]}</span>` : ''}</td>`).join('')}</tr></tbody></table></div>`}` : ''}
-  <h2>Season by season</h2><div id="se"></div>${p.gl ? '<h2>Last ten games</h2><div id="gl"></div>' : ''}`;
+  ${advCards(id)}<h2>Season by season</h2><div id="se"></div>${p.gl ? '<h2>Last ten games</h2><div id="gl"></div>' : ''}`;
   if (sy.length) { const f = y => $('#shc').innerHTML = shotChart(id, +y); f(ss); onseg('sy', f) }
   table($('#pt'), [...(p.pt || [])], [['Play type', r => PT[r[1]], r => PT[r[1]], 'tl'], ['Season', r => seas(r[0]), r => r[0]], ['Side', r => r[2] === 'off' ? 'Offense' : 'Defense', r => r[2], 'tl'], ['Possessions', r => r[3], r => r[3]], ['Points per possession', r => fx(r[4], 2), r => r[4]], ['Percentile', r => pcell(r[5]), r => r[5]]], { sort: 3, limit: 10 });
   const mu = [['Player', r => pl(r[0]), null, 'tl'], ['Possessions', r => r[1], r => r[1]], ['Points', r => fx(r[2], 0), r => r[2]], ['Usual points', r => fx(r[3], 0), r => r[3], '', 'What the scorer averages over that many possessions']];
@@ -194,6 +194,32 @@ V.player = (m, id) => {
   table($('#se'), [...(p.s || [])].reverse(), [['Season', r => seas(r[0]), null, 'tl'], ...[['Games', 1, 0], ['Min', 2], ['Pts', 3], ['Reb', 4], ['Ast', 5], ['Stl', 6], ['Blk', 7], ['TO', 8], ['3P%', 9], ['3PA', 10], ['TS%', 11], ['FT%', 12]].map(x => [x[0], r => fx(r[x[1]], x[2] ?? 1)])], { cls: '' });
   if (p.gl) table($('#gl'), p.gl.slice(-10).reverse(), [['Date', g => dt(g[0]), null, 'tl'], ['Opponent', g => ab(g[1]), null, 'tl'], ['Min', g => g[2]], ['Pts', g => g[3]], ['Reb', g => g[4]], ['Ast', g => g[5]], ['Threes', g => `${g[6]}–${g[7]}`], ['+/−', g => sg(g[8], 0)]], { cls: '' });
 };
+/* ---------- deep stats ---------- */
+const AX = {}, SF = { g: 'Efficiency', s: '', team: '', min: 12, q: '', k: '' };
+const adv = (i, k, s = CUR) => { const r = D.adv?.seasons[s]?.[i]; return r ? [r[0][AX[k]], r[1][AX[k]]] : [null, null] };
+const aval = (d, v) => v == null ? '–' : d[3] === '+' ? sg(v, d[4]) : fx(v, d[4]) + (d[3] === '%' ? '%' : '');
+const acell = (d, v, p) => v == null ? '<span class="m">–</span>' : `<span class="pc"${p == null ? '' : ` style="background:color-mix(in srgb,${d[5] === 0 ? 'var(--muted)' : p >= 50 ? 'var(--blue)' : 'var(--red)'} ${Math.round(Math.abs(p - 50) * (d[5] === 0 ? .45 : .72))}%,transparent)"`}>${aval(d, v)}</span>`;
+const agroups = () => [...new Set(D.adv.defs.map(d => d[1]))];
+const mins = (i, s) => P[i].s?.find(x => x[0] === +s)?.[2] ?? 0;
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+V.stats = m => {
+  if (!D.adv) { m.innerHTML = '<h1 style="margin-bottom:16px">Stats</h1><p>These stats aren’t available right now. They will return after a successful update.</p>'; return }
+  const gs = agroups(), ss = Object.keys(D.adv.seasons).sort().reverse(); if (!SF.s) SF.s = ss[0];
+  m.innerHTML = `<h1 style="margin-bottom:16px">Stats</h1><div class="bar"><select id="fk" aria-label="Find a stat"><option value="">Find a stat</option>${gs.map(g => `<optgroup label="${g}">${D.adv.defs.filter(d => d[1] === g).map(d => `<option value="${d[0]}">${d[2]}</option>`).join('')}</optgroup>`).join('')}</select><input type="search" id="sq" placeholder="Search players" aria-label="Search players" value="${esc(SF.q)}"><select id="st" aria-label="Team"><option value="">All teams</option>${Object.entries(T).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([k, t]) => `<option value="${k}"${k === SF.team ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select><label>Minutes at least <input type="number" id="sm" min="0" max="40" value="${SF.min}" style="width:64px"></label>${seg('sy', ss.map(s => [s, seas(+s)]), SF.s)}</div>
+  <div class="bar" style="overflow-x:auto;flex-wrap:nowrap">${seg('sg', gs.map(g => [g, g]), SF.g)}</div><div id="sd" class="m" style="margin-bottom:8px"></div><div id="sb"></div><p class="m" style="margin-top:14px">Raw numbers, not adjusted for small samples. A dash means he hasn’t reached the minimum. Color shows where he ranks among everyone who has: blue is good, red is bad, gray is just more or less of something.</p>`;
+  const draw = () => {
+    const ds = D.adv.defs.filter(d => d[1] === SF.g), at = ds.findIndex(d => d[0] === SF.k), d0 = ds[at];
+    const r = Object.keys(D.adv.seasons[SF.s]).filter(i => P[i] && (!SF.q || plain(nm(i)).includes(plain(SF.q))) && (!SF.team || P[i].t == SF.team) && mins(i, SF.s) >= SF.min);
+    $('#sd').textContent = d0 ? `${d0[2]}. ${d0[6]}` : '';
+    table($('#sb'), r, [['Player', pl, nm, 'tl'], ['Team', i => ab(P[i].t), i => ab(P[i].t), 'tl'], ['Min', i => fx(mins(i, SF.s)), i => mins(i, SF.s)], ...ds.map(d => [d[2], i => acell(d, ...adv(i, d[0], SF.s)), i => adv(i, d[0], SF.s)[0], 'hw', d[6] || d[2]])], { sort: at < 0 ? 3 : at + 3, dir: d0?.[5] === -1 ? 1 : -1, limit: 50 });
+    if (at > 6) { const w = $('#sb .tw'), h = $$('#sb th')[at + 3]; w.scrollLeft = h.offsetLeft - w.clientWidth / 2 }
+  };
+  $('#fk').onchange = e => { if (!e.target.value) return; SF.k = e.target.value; SF.g = D.adv.defs[AX[SF.k]][1]; $$('#sg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === SF.g)); draw() };
+  $('#sq').oninput = e => { SF.q = e.target.value; draw() }; $('#st').onchange = e => { SF.team = e.target.value; draw() }; $('#sm').oninput = e => { SF.min = +e.target.value || 0; draw() };
+  onseg('sy', v => { SF.s = v; draw() }); onseg('sg', v => { SF.g = v; SF.k = ''; $('#fk').value = ''; draw() }); draw();
+};
+const advCards = i => { const ss = Object.keys(D.adv?.seasons || {}).sort().reverse().filter(s => D.adv.seasons[s][i]); if (!ss.length) return '';
+  return `<h2>Deep stats</h2><div class="deep">${agroups().map(g => { const ds = D.adv.defs.filter(d => d[1] === g && ss.some(s => adv(i, d[0], s)[0] != null)); return ds.length ? `<section><h3>${g}</h3><table><thead><tr><th></th>${ss.map(s => `<th>${seas(+s)}</th>`).join('')}</tr></thead><tbody>${ds.map(d => `<tr><td data-tip="${esc(d[6] || d[2])}">${d[2]}</td>${ss.map(s => `<td>${acell(d, ...adv(i, d[0], s))}</td>`).join('')}</tr>`).join('')}</tbody></table></section>` : '' }).join('')}</div>` };
 const COL = ['--blue', '--gold', '--red'];
 let CMP = [];
 const picker = (id, v, none) => `<select id="${id}" aria-label="Player">${none ? '<option value="">None</option>' : ''}${Object.keys(P).sort((a, b) => nm(a).localeCompare(nm(b))).map(i => `<option value="${i}"${i == v ? ' selected' : ''}>${esc(nm(i))} (${ab(P[i].t)})</option>`).join('')}</select>`;
@@ -204,6 +230,7 @@ V.compare = (m, id) => {
   const dots = off => `<div class="sk cmp" style="row-gap:7px">${D.skills.map((s, k) => s[2] !== off ? '' : `<span>${s[1]}</span><span class="t" data-tip="${s[1]}\n${CMP.map(i => nm(i) + ': ' + (P[i].k?.[k] ?? '–')).join('\n')}">${CMP.map((i, n) => P[i].k?.[k] == null ? '' : `<span class="d" style="left:${P[i].k[k]}%;background:var(${COL[n]})"></span>`).join('')}</span><span></span>`).join('')}</div>`;
   $('#cb').innerHTML = `<div>${CMP.map((i, n) => `<span class="key"><i style="background:var(${COL[n]})"></i>${pl(i)}</span>`).join('')}</div><div id="ct" style="margin:12px 0"></div><div class="g2"><section><h2>Offensive skills</h2>${dots(1)}</section><section><h2>Defensive skills</h2>${dots(0)}</section></div><h2>Shots, ${seas(CUR - 1)}</h2><div class="g2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">${CMP.map(i => `<section><h3>${esc(nm(i))}</h3>${shotChart(i, CUR - 1)}</section>`).join('')}</div>`;
   const q = (n, f) => ({ n, f }); table($('#ct'), [q('Net rating', i => `<b>${sgc(P[i].r[2])}</b> <span class="m">±${fx(1.28 * P[i].r[5])}</span>`), q('Offense', i => sgc(P[i].r[0])), q('Defense', i => sgc(P[i].r[1])), q('Role', i => P[i].role), q('Age', i => fx(P[i].age, 0)), ...[['Minutes', 2], ['Points', 3], ['Rebounds', 4], ['Assists', 5], ['Three-point %', 9], ['True shooting %', 11]].map(x => q(x[0], i => fx(minutes(i)?.[x[1]]))), q('Curry fit', i => pcell(fitPct(i)))], [['', r => r.n, null, 'tl'], ...CMP.map(i => [esc(nm(i)), r => r.f(i)])], { cls: '' });
+  if (D.adv) $('#cb').insertAdjacentHTML('beforeend', `<h2>Deep stats, ${seas(CUR)}</h2><div class="deep">${agroups().map(g => `<section><h3>${g}</h3><table><thead><tr><th></th>${CMP.map(i => `<th>${esc(last(i))}</th>`).join('')}</tr></thead><tbody>${D.adv.defs.filter(d => d[1] === g && CMP.some(i => adv(i, d[0])[0] != null)).map(d => `<tr><td data-tip="${esc(d[6] || d[2])}">${d[2]}</td>${CMP.map(i => `<td>${acell(d, ...adv(i, d[0]))}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`).join('')}</div>`);
 };
 
 let FW, FITC;

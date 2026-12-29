@@ -40,3 +40,6 @@ input[type=range]{accent-color:var(--fg);width:110px}details{margin:10px 0}summa
 #stale{max-width:none;margin:0;padding:9px 20px;background:var(--field);border-bottom:1px solid var(--line)}
 .pick{display:grid;gap:0}.pick label{display:grid;grid-template-columns:22px 1fr 74px 48px;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line);cursor:pointer}.pick label:hover{background:var(--hover)}.pick .num{text-align:right}
 td.wr{white-space:normal;min-width:112px}
+th.hw{white-space:normal;min-width:84px;max-width:116px}
+.deep{columns:3 330px;column-gap:44px}.deep section{break-inside:avoid;margin-bottom:26px}.deep td,.deep th{padding:4px 6px}.deep td:first-child{white-space:normal}.deep [data-tip]{cursor:help}
+#sg button{white-space:nowrap}
