@@ -6,7 +6,10 @@ subtitle: Golden State finally got the star it always wanted. The standings may 
 
 # The Anthony Davis Trade Is Overhyped
 
-![Two overlapping curves of simulated Warriors win totals. The average is 42 wins without the trade and 44 with Anthony Davis.](/images/cover-ad-trade.jpg)
+<figure>
+<img src="/images/cover-ad-warriors.jpg" alt="Painted illustration of Anthony Davis in a Golden State Warriors uniform, holding a basketball against a dark blue background.">
+<figcaption>Illustration</figcaption>
+</figure>
 
 The Warriors are [trading Draymond Green, Kristaps Porziņģis, Moses Moody and an unprotected 2032 first-round pick for Anthony Davis](https://www.espn.com/nba/story/_/id/50911368/sources-anthony-davis-warriors-wiz-get-draymond-green). Within hours, sportsbooks [cut their title odds from 50-1 to 18-1](https://www.covers.com/industry/anthony-davis-trade-sparks-sharp-shortening-of-warriors-nba-title-odds-dec-29-2026).
 
@@ -30,6 +33,8 @@ I simulated the rest of the season 20,000 times with the trade and 20,000 times 
 | Win the title | 4.1% | 1.3% |
 
 That is the whole regular-season case. 44-38 instead of 42-40.
+
+![Two overlapping curves of simulated Warriors win totals. The average is 42 wins without the trade and 44 with Anthony Davis.](/images/cover-ad-trade.jpg)
 
 The range on that gain runs from about one win worse to four and a half better. There is roughly a one-in-five chance the Warriors are no better for it this season.
 
