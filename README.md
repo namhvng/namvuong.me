@@ -74,6 +74,10 @@ DNS changes can take anywhere from a few minutes to a few hours to spread. Once 
 ### 4. Clear out the samples
 Go to namvuong.me/adminnam, do the one-time setup, then open **Posts** and delete the five sample posts.
 
+## Research papers
+
+namvuong.me/research lists the longform papers. To add one, put the PDF in `public/research/` and add an entry to `research.json`.
+
 ## For tinkering (optional)
 
 - Posts are plain Markdown files in `posts/`. You can still add or edit them directly on GitHub.

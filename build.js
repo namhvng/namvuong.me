@@ -371,9 +371,9 @@ ${themeSwitch()}
 }
 
 function navTabs(active) {
-  const items = [['home', '/', 'Home'], ['notes', '/notes/', 'Notes'], ['topics', '/brain/', 'Topics'], ['all', '/all/', 'All thoughts'], ['about', '/about/', 'About']];
+  const items = [['home', '/', 'Home'], ['notes', '/notes/', 'Notes'], ['topics', '/brain/', 'Topics'], ['research', '/research/', 'Research'], ['all', '/all/', 'All thoughts'], ['about', '/about/', 'About']];
   const hasNotes = posts.some((p) => !p.title);
-  return `<nav class="tabs" aria-label="Sections"><div class="tabs-in">${items.filter(([k]) => k !== 'notes' || hasNotes).map(([k, h, l]) => `<a href="${h}"${k === active ? ' class="active" aria-current="page"' : ''}>${l}</a>`).join('')}</div></nav>`;
+  return `<nav class="tabs" aria-label="Sections"><div class="tabs-in">${items.filter(([k]) => (k !== 'notes' || hasNotes) && (k !== 'research' || papers.length)).map(([k, h, l]) => `<a href="${h}"${k === active ? ' class="active" aria-current="page"' : ''}>${l}</a>`).join('')}</div></nav>`;
 }
 
 function masthead(compact) {
@@ -659,6 +659,20 @@ function allPage() {
   }));
 }
 
+/* Longform papers, listed in research.json. The PDFs live in public/research/. */
+const papers = fs.existsSync(path.join(ROOT, 'research.json'))
+  ? JSON.parse(fs.readFileSync(path.join(ROOT, 'research.json'), 'utf8')).map((r) => ({ ...r, date: parseDate(r.date) })).sort((a, b) => b.date - a.date)
+  : [];
+function researchPage() {
+  if (!papers.length) return;
+  for (const r of papers) if (!fs.existsSync(path.join(ROOT, 'public', r.file))) throw new Error(`research.json lists ${r.file}, but it is not in public/`);
+  const item = (r) => `<a class="row" href="${esc(r.file)}"><div class="row-txt"><h3 class="row-title">${esc(r.title)}</h3><p class="row-sub">${esc(r.subtitle || '')}</p>${metaCaps(dateMed(r), `${r.pages} page PDF`)}</div>${r.image ? `<img class="row-thumb" src="${esc(r.image)}" alt="" loading="lazy">` : ''}</a>`;
+  writePage_('/research/', layout({
+    title: `Research · ${cfg.name}`, description: `Longform research papers by ${cfg.name}.`, pagePath: '/research/', image: papers[0].image,
+    main: masthead(true) + navTabs('research') + `<header class="sec-head"><h1>Research</h1><p>Longform papers, in full.</p></header><section class="list">${papers.map(item).join('')}</section>`,
+  }));
+}
+
 function aboutPage() {
   const meta = [];
   if (cfg.location) meta.push(`<li>${icon('location')}<span>${esc(cfg.location)}</span></li>`);
@@ -786,7 +800,7 @@ ${items}
 </channel>
 </rss>
 `);
-  const urls = ['/', '/notes/', '/brain/', '/all/', '/about/', '/snapshots/', ...topicList.map((t) => `/topics/${t.name}/`), ...posts.map((p) => p.url)];
+  const urls = ['/', '/notes/', '/brain/', '/all/', '/about/', '/snapshots/', ...(papers.length ? ['/research/'] : []), ...topicList.map((t) => `/topics/${t.name}/`), ...posts.map((p) => p.url)];
   writeFile('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${SITE_URL}${u}</loc></url>`).join('\n')}
@@ -828,6 +842,7 @@ notesPage();
 brainPage();
 topicPages();
 allPage();
+researchPage();
 aboutPage();
 snapshotsPage();
 postPages();
