@@ -14,7 +14,7 @@ It looks really good. Curry, Davis, and Jimmy Butler on his way back.
 
 But in the regular season, I don't think Golden State gets that much better. I've been building a model of this team, and I ran the trade through it before Davis has played a single game here.
 
-It says the trade is worth about two wins.
+It says the trade is worth about two wins. If you want to see the entire model, [the full 55-page paper is here](/research/the-anthony-davis-experiment.pdf).
 
 So I'm writing down three predictions now. In April we can all see whether the model was any good.
 
@@ -85,5 +85,5 @@ Just don't expect the standings to look much different.
 
 - Everything here was fixed on December 30, using games through December 28, when the Warriors were 16-17 with 49 to play.
 - As I write this, the trade is agreed but not official. If the deal changes, none of this stands.
-- The model rates every player from four seasons of possession data, then plays out the remaining schedule 20,000 times.
+- The model rates every player from four seasons of possession data, then plays out the remaining schedule 20,000 times. The method, the tests and the limits are in [the full paper](/research/the-anthony-davis-experiment.pdf).
 - The one thing nobody can grade is the two wins. The season without the trade never gets played, so we will never know what it was really worth.
