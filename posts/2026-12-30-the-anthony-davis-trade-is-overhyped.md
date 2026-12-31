@@ -1,7 +1,7 @@
 ---
 date: 2026-12-30 21:50
 tags: warriors, nba, predictions
-subtitle: My model says it is worth about two wins this season. Three predictions, to be graded on April 12.
+subtitle: Golden State got its superstar. The standings may never notice.
 ---
 
 # The Anthony Davis Trade Is Overhyped
