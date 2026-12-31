@@ -1,7 +1,7 @@
 ---
 date: 2026-12-30 21:50
 tags: warriors, nba, predictions
-subtitle: Golden State finally landed its white whale. The standings may barely flinch.
+subtitle: Golden State finally got the star it always wanted. The standings may hardly show it.
 ---
 
 # The Anthony Davis Trade Is Overhyped
